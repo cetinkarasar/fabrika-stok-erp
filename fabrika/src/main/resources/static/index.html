@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fabrika Stok Yonetim Paneli</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="dashboard">
+    <header class="topbar">
+      <div>
+        <h1>Fabrika Stok Yonetim Paneli</h1>
+        <p class="subtitle">Canli Durum Ozeti</p>
+      </div>
+      <button class="logout-btn" type="button">Log out</button>
+    </header>
+
+    <section class="kpi-grid">
+      <article class="card">
+        <h2>Toplam Stok Degeri</h2>
+        <p id="toplamDeger" class="kpi-value">-</p>
+        <small>Urun fiyat x stok miktari</small>
+      </article>
+
+      <article class="card warning">
+        <h2>Kritik Stok Uyarisi</h2>
+        <p id="kritikSayisi" class="kpi-value">-</p>
+        <small>20 adet alti urunler</small>
+      </article>
+
+      <article class="card info">
+        <h2>Bekleyen Siparisler</h2>
+        <p class="kpi-value">10</p>
+        <small>5 bugun, 5 haftalik</small>
+      </article>
+
+      <article class="card success">
+        <h2>Depo Doluluk Orani</h2>
+        <p id="dolulukOrani" class="kpi-value">-</p>
+        <small>Toplam stok / kapasite (varsayim)</small>
+      </article>
+    </section>
+
+    <section class="content-grid">
+      <article class="panel">
+        <h3>Stok Hareketleri (Son 30 Gun)</h3>
+        <div class="bars" id="stokBars"></div>
+      </article>
+
+      <article class="panel">
+        <h3>Kategori Bazli Stok Dagilimi</h3>
+        <ul id="depoDagilim" class="distribution"></ul>
+      </article>
+
+      <article class="panel full">
+        <h3>Kritik Stok Seviyesindeki Urunler</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Urun ID</th>
+                <th>Urun Adi</th>
+                <th>Mevcut Stok</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody id="kritikTablo"></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="panel actions">
+        <h3>Hizli Aksiyonlar</h3>
+        <button type="button">Yeni Mal Kabul Girisi</button>
+        <button type="button">Stok Sayim Modulu</button>
+        <button type="button">Eksik Urun Raporu (PDF)</button>
+      </article>
+    </section>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
