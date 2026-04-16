@@ -19,7 +19,7 @@ public class Tedarik {
 
     @ManyToOne
     @JoinColumn(name = "tedarikci_id")
-    private Tedarikci tedarikci;
+    private Tedarikçi tedarikci;
 
     // Getter & Setter
 }
