@@ -16,6 +16,52 @@ public class urun {
     private Integer minimumStok;
     private Double birimFiyat;
 
-    // Getter & Setter
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getUrunAdi() {
+        return urunAdi;
+    }
+
+    public void setUrunAdi(String urunAdi) {
+        this.urunAdi = urunAdi;
+    }
+
+    public String getKategori() {
+        return kategori;
+    }
+
+    public void setKategori(String kategori) {
+        this.kategori = kategori;
+    }
+
+    public String getBirim() {
+        return birim;
+    }
+
+    public void setBirim(String birim) {
+        this.birim = birim;
+    }
+
+    public Integer getMinimumStok() {
+        return minimumStok;
+    }
+
+    public void setMinimumStok(Integer minimumStok) {
+        this.minimumStok = minimumStok;
+    }
+
+    public Double getBirimFiyat() {
+        return birimFiyat;
+    }
+
+    public void setBirimFiyat(Double birimFiyat) {
+        this.birimFiyat = birimFiyat;
+    }
 }
 
