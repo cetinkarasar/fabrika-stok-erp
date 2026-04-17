@@ -1,8 +1,8 @@
 package com.erp.fabrika.controller;
 
-import com.erp.fabrika.entity.StokHareketi;
-import com.erp.fabrika.exception.ResourceNotFoundException;
-import com.erp.fabrika.repository.StokHareketiRepository;
+import com.erp.fabrika.dto.StokHareketiRequestDto;
+import com.erp.fabrika.dto.StokHareketiResponseDto;
+import com.erp.fabrika.service.StokHareketiService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,43 +18,35 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/stokhareketleri")
 public class StokHareketiController {
 
-    private final StokHareketiRepository stokHareketiRepository;
+    private final StokHareketiService stokHareketiService;
 
-    public StokHareketiController(StokHareketiRepository stokHareketiRepository) {
-        this.stokHareketiRepository = stokHareketiRepository;
+    public StokHareketiController(StokHareketiService stokHareketiService) {
+        this.stokHareketiService = stokHareketiService;
     }
 
     @GetMapping
-    public List<StokHareketi> getAll() {
-        return stokHareketiRepository.findAll();
+    public List<StokHareketiResponseDto> getAll() {
+        return stokHareketiService.getAll();
     }
 
     @PostMapping
-    public StokHareketi create(@RequestBody StokHareketi hareket) {
-        return stokHareketiRepository.save(hareket);
+    public StokHareketiResponseDto create(@RequestBody StokHareketiRequestDto hareket) {
+        return stokHareketiService.create(hareket);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<StokHareketi> getById(@PathVariable Long id) {
-        StokHareketi found = stokHareketiRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id));
-        return ResponseEntity.ok(found);
+    public ResponseEntity<StokHareketiResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(stokHareketiService.getById(id));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<StokHareketi> update(@PathVariable Long id, @RequestBody StokHareketi hareket) {
-        StokHareketi existing = stokHareketiRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id));
-        hareket.setId(existing.getId());
-        return ResponseEntity.ok(stokHareketiRepository.save(hareket));
+    public ResponseEntity<StokHareketiResponseDto> update(@PathVariable Long id, @RequestBody StokHareketiRequestDto hareket) {
+        return ResponseEntity.ok(stokHareketiService.update(id, hareket));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!stokHareketiRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id);
-        }
-        stokHareketiRepository.deleteById(id);
+        stokHareketiService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }

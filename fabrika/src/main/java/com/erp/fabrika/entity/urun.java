@@ -13,6 +13,7 @@ public class urun {
     private String urunAdi;
     private String kategori;
     private String birim;
+    private Integer mevcutStok;
     private Integer minimumStok;
     private Double birimFiyat;
 
@@ -54,6 +55,14 @@ public class urun {
 
     public void setMinimumStok(Integer minimumStok) {
         this.minimumStok = minimumStok;
+    }
+
+    public Integer getMevcutStok() {
+        return mevcutStok;
+    }
+
+    public void setMevcutStok(Integer mevcutStok) {
+        this.mevcutStok = mevcutStok;
     }
 
     public Double getBirimFiyat() {

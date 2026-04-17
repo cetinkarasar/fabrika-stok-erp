@@ -21,6 +21,10 @@ public class Tedarik {
     @JoinColumn(name = "tedarikci_id")
     private Tedarikçi tedarikci;
 
+    @ManyToOne
+    @JoinColumn(name = "depo_id")
+    private Depo depo;
+
     public Long getId() {
         return id;
     }
@@ -59,6 +63,14 @@ public class Tedarik {
 
     public void setTedarikci(Tedarikçi tedarikci) {
         this.tedarikci = tedarikci;
+    }
+
+    public Depo getDepo() {
+        return depo;
+    }
+
+    public void setDepo(Depo depo) {
+        this.depo = depo;
     }
 }
 
