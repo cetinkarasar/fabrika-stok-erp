@@ -2,6 +2,7 @@ package com.erp.fabrika.dto;
 
 import java.util.Date;
 
+// Stok hareketi cevabında entity yerine düz alanlar ve yabanci anahtar id'leri dönmek için kullanılır.
 public class StokHareketiResponseDto {
     private Long id;
     private Date tarih;

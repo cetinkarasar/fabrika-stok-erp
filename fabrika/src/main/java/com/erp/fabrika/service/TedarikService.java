@@ -12,9 +12,9 @@ import com.erp.fabrika.repository.TedarikRepository;
 import com.erp.fabrika.repository.TedarikçiRepository;
 import com.erp.fabrika.repository.UrunRepository;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.util.stream.Collectors;
 
 @Service
 public class TedarikService {
@@ -26,6 +26,7 @@ public class TedarikService {
     private final StokYonetimService stokYonetimService;
     private final AuditLogService auditLogService;
 
+    // Tedarik ve ilişkili depolar ile stok/audit servislerini enjekte eder.
     public TedarikService(
             TedarikRepository tedarikRepository,
             UrunRepository urunRepository,
@@ -42,14 +43,51 @@ public class TedarikService {
         this.auditLogService = auditLogService;
     }
 
+    // Tüm tedarik kayıtlarını DTO listesine dönüştürerek döner.
     public List<TedarikResponseDto> getAll() {
         return tedarikRepository.findAll().stream().map(this::toDto).collect(Collectors.toList());
     }
 
+    // Verilen depodaki tedarikleri listeler; depo yoksa not found, depoId null ise bad request.
+    public List<TedarikResponseDto> getByDepoId(Long depoId) {
+        if (depoId == null) {
+            throw new IllegalArgumentException("depoId zorunludur.");
+        }
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+        return tedarikRepository.findByDepo_Id(depoId).stream().map(this::toDto).collect(Collectors.toList());
+    }
+
+    // Verilen ürüne ait tedarikleri listeler; ürün yoksa not found, urunId null ise bad request.
+    public List<TedarikResponseDto> getByUrunId(Long urunId) {
+        if (urunId == null) {
+            throw new IllegalArgumentException("urunId zorunludur.");
+        }
+        urunRepository.findById(urunId)
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
+        return tedarikRepository.findByUrun_Id(urunId).stream().map(this::toDto).collect(Collectors.toList());
+    }
+
+    // Hem depo hem ürün filtresiyle tedarikleri listeler; id'lerden biri null ise bad request.
+    public List<TedarikResponseDto> getByDepoIdAndUrunId(Long depoId, Long urunId) {
+        if (depoId == null || urunId == null) {
+            throw new IllegalArgumentException("depoId ve urunId birlikte zorunludur.");
+        }
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+        urunRepository.findById(urunId)
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
+        return tedarikRepository.findByDepo_IdAndUrun_Id(depoId, urunId).stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    // Tek tedarik kaydını DTO olarak döner.
     public TedarikResponseDto getById(Long id) {
         return toDto(getEntityById(id));
     }
 
+    // Yeni tedarik oluşturur; ürün ve varsa depo stoklarını artırır ve CREATE audit yazar.
     @Transactional
     public TedarikResponseDto create(TedarikRequestDto request) {
         validateRequest(request);
@@ -65,6 +103,7 @@ public class TedarikService {
         return toDto(saved);
     }
 
+    // Eski miktarın stok etkisini geri alır, alanları günceller, yeni miktarın etkisini uygular ve UPDATE audit yazar.
     @Transactional
     public TedarikResponseDto update(Long id, TedarikRequestDto request) {
         validateRequest(request);
@@ -94,6 +133,7 @@ public class TedarikService {
         return toDto(saved);
     }
 
+    // Kaydın stok etkisini geri alır, siler ve DELETE audit yazar.
     @Transactional
     public void delete(Long id) {
         Tedarik existing = getEntityById(id);
@@ -107,6 +147,7 @@ public class TedarikService {
         auditLogService.log("DELETE", "Tedarik", id, "Tedarik silindi.");
     }
 
+    // Tedarik isteğinde miktar, fiyat ve zorunlu id alanlarını doğrular.
     private void validateRequest(TedarikRequestDto request) {
         if (request.getMiktar() == null || request.getMiktar() <= 0) {
             throw new IllegalArgumentException("Miktar 0'dan buyuk olmalidir.");
@@ -119,11 +160,13 @@ public class TedarikService {
         }
     }
 
+    // Id ile Tedarik entity döner; yoksa ResourceNotFoundException fırlatır.
     private Tedarik getEntityById(Long id) {
         return tedarikRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Tedarik kaydi bulunamadi. id=" + id));
     }
 
+    // DTO'dan yeni Tedarik entity oluşturur (ilişkileri çözerek).
     private Tedarik fromRequest(TedarikRequestDto request) {
         Tedarik tedarik = new Tedarik();
         tedarik.setMiktar(request.getMiktar());
@@ -134,16 +177,19 @@ public class TedarikService {
         return tedarik;
     }
 
+    // Ürün id ile urun entity yükler; yoksa not found.
     private urun resolveUrun(Long urunId) {
         return urunRepository.findById(urunId)
                 .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
     }
 
+    // Tedarikçi id ile entity yükler; yoksa not found.
     private Tedarikçi resolveTedarikci(Long tedarikciId) {
         return tedarikciRepository.findById(tedarikciId)
                 .orElseThrow(() -> new ResourceNotFoundException("Tedarikci bulunamadi. id=" + tedarikciId));
     }
 
+    // Depo id null ise null; doluysa depo entity yükler, yoksa not found.
     private Depo resolveDepo(Long depoId) {
         if (depoId == null) {
             return null;
@@ -152,6 +198,7 @@ public class TedarikService {
                 .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
     }
 
+    // Tedarik entity alanlarını API cevabı DTO'suna kopyalar.
     private TedarikResponseDto toDto(Tedarik tedarik) {
         TedarikResponseDto dto = new TedarikResponseDto();
         dto.setId(tedarik.getId());
@@ -163,4 +210,3 @@ public class TedarikService {
         return dto;
     }
 }
-

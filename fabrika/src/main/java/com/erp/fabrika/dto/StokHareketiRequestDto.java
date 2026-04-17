@@ -2,6 +2,7 @@ package com.erp.fabrika.dto;
 
 import java.util.Date;
 
+// Stok hareketi oluşturma/güncelleme isteğindeki tarih, miktar, tip ve ilişki id alanlarını taşır.
 public class StokHareketiRequestDto {
     private Date tarih;
     private Integer miktar;

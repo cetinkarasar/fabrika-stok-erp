@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/system")
 public class SystemController {
 
+    // HTTP GET /health: servisin ayakta olduğunu ve zaman damgasını basit bir JSON ile döner.
     @GetMapping("/health")
     public Map<String, Object> health() {
         Map<String, Object> response = new LinkedHashMap<>();

@@ -1,8 +1,7 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.urun;
-import com.erp.fabrika.exception.ResourceNotFoundException;
-import com.erp.fabrika.repository.UrunRepository;
+import com.erp.fabrika.service.UrunService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,44 +17,47 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/urunler")
 public class UrunController {
 
-    private final UrunRepository urunRepository;
+    private final UrunService urunService;
 
-    public UrunController(UrunRepository urunRepository) {
-        this.urunRepository = urunRepository;
+    // Ürün işlemlerini UrunService ile yönlendirir.
+    public UrunController(UrunService urunService) {
+        this.urunService = urunService;
     }
 
+    // HTTP GET: tüm ürünleri listeler.
     @GetMapping
     public List<urun> getAll() {
-        return urunRepository.findAll();
+        return urunService.getAll();
     }
 
+    // HTTP GET: minimum stok eşiğinin altındaki ürünleri listeler.
+    @GetMapping("/dusuk-stok")
+    public List<urun> getDusukStokUrunleri() {
+        return urunService.getDusukStokUrunleri();
+    }
+
+    // HTTP POST: yeni ürün oluşturur.
     @PostMapping
     public urun create(@RequestBody urun urun) {
-        return urunRepository.save(urun);
+        return urunService.create(urun);
     }
 
+    // HTTP GET /{id}: tek ürün detayını döner.
     @GetMapping("/{id}")
     public ResponseEntity<urun> getById(@PathVariable Long id) {
-        urun found = urunRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + id));
-        return ResponseEntity.ok(found);
+        return ResponseEntity.ok(urunService.getById(id));
     }
 
+    // HTTP PUT: ürünü günceller.
     @PutMapping("/{id}")
     public ResponseEntity<urun> update(@PathVariable Long id, @RequestBody urun urun) {
-        urun existing = urunRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + id));
-        urun.setId(existing.getId());
-        return ResponseEntity.ok(urunRepository.save(urun));
+        return ResponseEntity.ok(urunService.update(id, urun));
     }
 
+    // HTTP DELETE: ürünü siler; 204 No Content.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!urunRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Urun bulunamadi. id=" + id);
-        }
-        urunRepository.deleteById(id);
+        urunService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
-

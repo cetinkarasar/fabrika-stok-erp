@@ -1,8 +1,7 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.Tedarikçi;
-import com.erp.fabrika.exception.ResourceNotFoundException;
-import com.erp.fabrika.repository.TedarikçiRepository;
+import com.erp.fabrika.service.TedarikçiService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,44 +17,41 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/tedarikciler")
 public class TedarikçiController {
 
-    private final TedarikçiRepository tedarikçiRepository;
+    private final TedarikçiService tedarikçiService;
 
-    public TedarikçiController(TedarikçiRepository tedarikçiRepository) {
-        this.tedarikçiRepository = tedarikçiRepository;
+    // Tedarikçi CRUD işlemlerini TedarikçiService'e delege eder.
+    public TedarikçiController(TedarikçiService tedarikçiService) {
+        this.tedarikçiService = tedarikçiService;
     }
 
+    // HTTP GET: tüm tedarikçileri listeler.
     @GetMapping
     public List<Tedarikçi> getAll() {
-        return tedarikçiRepository.findAll();
+        return tedarikçiService.getAll();
     }
 
+    // HTTP POST: yeni tedarikçi oluşturur.
     @PostMapping
     public Tedarikçi create(@RequestBody Tedarikçi tedarikçi) {
-        return tedarikçiRepository.save(tedarikçi);
+        return tedarikçiService.create(tedarikçi);
     }
 
+    // HTTP GET /{id}: tek tedarikçi kaydını döner.
     @GetMapping("/{id}")
     public ResponseEntity<Tedarikçi> getById(@PathVariable Long id) {
-        Tedarikçi found = tedarikçiRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id));
-        return ResponseEntity.ok(found);
+        return ResponseEntity.ok(tedarikçiService.getById(id));
     }
 
+    // HTTP PUT: tedarikçiyi günceller.
     @PutMapping("/{id}")
     public ResponseEntity<Tedarikçi> update(@PathVariable Long id, @RequestBody Tedarikçi tedarikçi) {
-        Tedarikçi existing = tedarikçiRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id));
-        tedarikçi.setId(existing.getId());
-        return ResponseEntity.ok(tedarikçiRepository.save(tedarikçi));
+        return ResponseEntity.ok(tedarikçiService.update(id, tedarikçi));
     }
 
+    // HTTP DELETE: tedarikçiyi siler; 204 No Content.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!tedarikçiRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id);
-        }
-        tedarikçiRepository.deleteById(id);
+        tedarikçiService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
-

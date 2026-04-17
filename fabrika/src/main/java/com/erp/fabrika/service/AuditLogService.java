@@ -4,6 +4,8 @@ import com.erp.fabrika.entity.AuditLog;
 import com.erp.fabrika.repository.AuditLogRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
@@ -13,10 +15,18 @@ public class AuditLogService {
 
     private final AuditLogRepository auditLogRepository;
 
+    // AuditLogRepository enjeksiyonu; veritabanına audit kaydı yazar ve okur.
     public AuditLogService(AuditLogRepository auditLogRepository) {
         this.auditLogRepository = auditLogRepository;
     }
 
+    // Veritabanındaki en yeni audit kayıtlarını, limiti 1–500 arasında güvenli şekilde kısıtlayarak listeler.
+    public List<AuditLog> listRecent(int limit) {
+        int safeLimit = Math.min(Math.max(limit, 1), 500);
+        return auditLogRepository.findAllByOrderByCreatedAtDesc(PageRequest.of(0, safeLimit));
+    }
+
+    // Yeni bir audit satırı oluşturur; isteği yapan kullanıcıyı başlıktan (X-User) veya varsayılanlardan çözer ve kaydeder.
     public void log(String action, String entityType, Long entityId, String detail) {
         AuditLog log = new AuditLog();
         log.setAction(action);
@@ -28,6 +38,7 @@ public class AuditLogService {
         auditLogRepository.save(log);
     }
 
+    // Aktif HTTP isteğinden X-User başlığını okur; yoksa anonymous, istek bağlamı yoksa system döner.
     private String resolveActor() {
         ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
         if (attributes == null) {

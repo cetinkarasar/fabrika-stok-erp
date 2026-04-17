@@ -2,6 +2,7 @@ package com.erp.fabrika.entity;
 
 import jakarta.persistence.*;
 
+// Urun tablosunu temsil eder; stok, birim ve fiyat gibi katalog alanlarını içerir.
 @Entity
 @Table(name = "urun")
 public class urun {

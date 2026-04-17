@@ -2,6 +2,7 @@ package com.erp.fabrika.entity;
 
 import jakarta.persistence.*;
 
+// Tedarikci tablosunu temsil eder; tedarikçi iletişim ve adres bilgilerini saklar.
 @Entity
 @Table(name = "tedarikci")
 public class Tedarikçi {

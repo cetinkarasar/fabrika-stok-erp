@@ -1,8 +1,8 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.Depo;
-import com.erp.fabrika.exception.ResourceNotFoundException;
-import com.erp.fabrika.repository.DepoRepository;
+import com.erp.fabrika.entity.DepoUrunStok;
+import com.erp.fabrika.service.DepoService;
 import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,44 +18,56 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/depolar")
 public class DepoController {
 
-    private final DepoRepository depoRepository;
+    private final DepoService depoService;
 
-    public DepoController(DepoRepository depoRepository) {
-        this.depoRepository = depoRepository;
+    // Depo iş kurallarını DepoService üzerinden sunar.
+    public DepoController(DepoService depoService) {
+        this.depoService = depoService;
     }
 
+    // HTTP GET: tüm depoları JSON listesi olarak döner.
     @GetMapping
     public List<Depo> getAll() {
-        return depoRepository.findAll();
+        return depoService.getAll();
     }
 
+    // HTTP POST: istek gövdesindeki depoyu oluşturur ve kaydedilmiş halini döner.
     @PostMapping
     public Depo create(@RequestBody Depo depo) {
-        return depoRepository.save(depo);
+        return depoService.create(depo);
     }
 
+    // HTTP GET /{id}: tek depo detayını döner.
     @GetMapping("/{id}")
     public ResponseEntity<Depo> getById(@PathVariable Long id) {
-        Depo found = depoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
-        return ResponseEntity.ok(found);
+        return ResponseEntity.ok(depoService.getById(id));
     }
 
+    // HTTP GET: verilen depodaki tüm ürün stok satırlarını listeler.
+    @GetMapping("/{depoId}/urun-stoklari")
+    public List<DepoUrunStok> listDepoUrunStoklari(@PathVariable Long depoId) {
+        return depoService.listDepoUrunStoklari(depoId);
+    }
+
+    // HTTP GET: belirli depo ve ürün için tek stok satırını döner.
+    @GetMapping("/{depoId}/urun-stoklari/{urunId}")
+    public ResponseEntity<DepoUrunStok> getDepoUrunStoku(
+            @PathVariable Long depoId,
+            @PathVariable Long urunId
+    ) {
+        return ResponseEntity.ok(depoService.getDepoUrunStoku(depoId, urunId));
+    }
+
+    // HTTP PUT: id ile eşleşen depoyu gövde verisiyle günceller.
     @PutMapping("/{id}")
     public ResponseEntity<Depo> update(@PathVariable Long id, @RequestBody Depo depo) {
-        Depo existing = depoRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
-        depo.setId(existing.getId());
-        return ResponseEntity.ok(depoRepository.save(depo));
+        return ResponseEntity.ok(depoService.update(id, depo));
     }
 
+    // HTTP DELETE: depoyu siler; başarıda 204 No Content döner.
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
-        if (!depoRepository.existsById(id)) {
-            throw new ResourceNotFoundException("Depo bulunamadi. id=" + id);
-        }
-        depoRepository.deleteById(id);
+        depoService.delete(id);
         return ResponseEntity.noContent().build();
     }
 }
-

@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
 
+// Sistemde yapılan önemli işlemlerin izini sürmek için audit_log tablosunu temsil eder.
 @Entity
 @Table(name = "audit_log")
 public class AuditLog {

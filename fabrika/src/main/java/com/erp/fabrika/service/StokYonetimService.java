@@ -17,6 +17,7 @@ public class StokYonetimService {
     private final DepoRepository depoRepository;
     private final DepoUrunStokRepository depoUrunStokRepository;
 
+    // Ürün, depo ve depo-ürün stok depolarını enjekte eder.
     public StokYonetimService(
             UrunRepository urunRepository,
             DepoRepository depoRepository,
@@ -27,6 +28,7 @@ public class StokYonetimService {
         this.depoUrunStokRepository = depoUrunStokRepository;
     }
 
+    // Ürünün genel mevcut stok alanına delta ekler; negatif stok oluşursa hata fırlatır ve ürünü kaydeder.
     @Transactional
     public urun applyUrunStok(Long urunId, int delta) {
         urun urun = urunRepository.findById(urunId)
@@ -41,6 +43,7 @@ public class StokYonetimService {
         return urunRepository.save(urun);
     }
 
+    // depoId null ise işlem yapmaz; aksi halde depo-ürün satırında miktarı delta kadar günceller (gerekirse satır oluşturur).
     @Transactional
     public void applyDepoStok(Long depoId, Long urunId, int delta) {
         if (depoId == null) {

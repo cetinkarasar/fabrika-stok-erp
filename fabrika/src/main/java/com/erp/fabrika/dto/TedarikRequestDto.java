@@ -1,5 +1,6 @@
 package com.erp.fabrika.dto;
 
+// REST üzerinden yeni veya güncellenecek tedarik kaydı için gönderilen alanları taşır; alan erişimi getter/setter ile yapılır.
 public class TedarikRequestDto {
     private Integer miktar;
     private Double birimFiyat;
