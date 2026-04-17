@@ -1,22 +1,45 @@
-version: '3.8'
+# PostgreSQL + pgAdmin (fabrika API yerelde calisir, JDBC: localhost:5435)
 services:
   db:
-    image: postgres:15
+    image: postgres:15-alpine
     container_name: fabrika_db
-    restart: always
+    restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123
+      POSTGRES_PASSWORD: "123"
       POSTGRES_DB: stok_takip_db
     ports:
       - "5435:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d stok_takip_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - fabrika-net
 
   pgadmin:
     image: dpage/pgadmin4
     container_name: fabrika_pgadmin
-    restart: always
+    restart: unless-stopped
     environment:
+      # Web arayuzu girisi (Server Mode varsayilan; False yapmayin - 401 / desktop user hatasi olur)
       PGADMIN_DEFAULT_EMAIL: admin@admin.com
       PGADMIN_DEFAULT_PASSWORD: admin
     ports:
       - "8081:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - fabrika-net
+
+volumes:
+  postgres_data:
+
+networks:
+  fabrika-net:
+    driver: bridge

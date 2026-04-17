@@ -26,6 +26,7 @@ public class StokHareketiService {
     private final StokYonetimService stokYonetimService;
     private final AuditLogService auditLogService;
 
+    // Stok hareketi ve ilişkili depolar ile stok/audit servislerini enjekte eder.
     public StokHareketiService(
             StokHareketiRepository stokHareketiRepository,
             UrunRepository urunRepository,
@@ -42,14 +43,55 @@ public class StokHareketiService {
         this.auditLogService = auditLogService;
     }
 
+    // Tüm stok hareketlerini DTO listesine çevirerek döner.
     public List<StokHareketiResponseDto> getAll() {
         return stokHareketiRepository.findAll().stream().map(this::toDto).collect(Collectors.toList());
     }
 
+    // Belirtilen depodaki hareketleri tarihe göre azalan sırada listeler; depo yoksa not found.
+    public List<StokHareketiResponseDto> getByDepoId(Long depoId) {
+        if (depoId == null) {
+            throw new IllegalArgumentException("depoId zorunludur.");
+        }
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+        return stokHareketiRepository.findByDepo_IdOrderByTarihDesc(depoId).stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    // Belirtilen ürüne ait hareketleri tarihe göre azalan sırada listeler; ürün yoksa not found.
+    public List<StokHareketiResponseDto> getByUrunId(Long urunId) {
+        if (urunId == null) {
+            throw new IllegalArgumentException("urunId zorunludur.");
+        }
+        urunRepository.findById(urunId)
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
+        return stokHareketiRepository.findByUrun_IdOrderByTarihDesc(urunId).stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    // Depo ve ürün birlikte filtrelenerek hareketleri listeler.
+    public List<StokHareketiResponseDto> getByDepoIdAndUrunId(Long depoId, Long urunId) {
+        if (depoId == null || urunId == null) {
+            throw new IllegalArgumentException("depoId ve urunId birlikte zorunludur.");
+        }
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+        urunRepository.findById(urunId)
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
+        return stokHareketiRepository.findByDepo_IdAndUrun_IdOrderByTarihDesc(depoId, urunId).stream()
+                .map(this::toDto)
+                .collect(Collectors.toList());
+    }
+
+    // Tek stok hareketini DTO olarak döner.
     public StokHareketiResponseDto getById(Long id) {
         return toDto(getEntityById(id));
     }
 
+    // Hareket tipine göre stok deltası hesaplar, ürün ve depo stoklarını günceller, kaydı yazar ve CREATE audit ekler.
     @Transactional
     public StokHareketiResponseDto create(StokHareketiRequestDto request) {
         validateRequest(request);
@@ -62,6 +104,7 @@ public class StokHareketiService {
         return toDto(saved);
     }
 
+    // Eski hareketin stok etkisini geri alır, alanları günceller, yeni etkiyi uygular ve UPDATE audit yazar.
     @Transactional
     public StokHareketiResponseDto update(Long id, StokHareketiRequestDto request) {
         validateRequest(request);
@@ -96,6 +139,7 @@ public class StokHareketiService {
         return toDto(saved);
     }
 
+    // Hareketin stok etkisini geri alır, kaydı siler ve DELETE audit yazar.
     @Transactional
     public void delete(Long id) {
         StokHareketi existing = getEntityById(id);
@@ -110,6 +154,7 @@ public class StokHareketiService {
         auditLogService.log("DELETE", "StokHareketi", id, "Stok hareketi silindi.");
     }
 
+    // İstekte ürün, miktar ve hareket tipi zorunluluklarını kontrol eder.
     private void validateRequest(StokHareketiRequestDto request) {
         if (request.getUrunId() == null) {
             throw new IllegalArgumentException("Urun id zorunludur.");
@@ -122,6 +167,7 @@ public class StokHareketiService {
         }
     }
 
+    // GIRIS için +miktar, CIKIS için -miktar döner; bilinmeyen tip için hata fırlatır.
     private int resolveDelta(String hareketTipi, Integer miktar) {
         String tip = normalizeType(hareketTipi);
         if ("GIRIS".equals(tip)) {
@@ -133,6 +179,7 @@ public class StokHareketiService {
         throw new IllegalArgumentException("Gecersiz hareket tipi: " + hareketTipi);
     }
 
+    // Türkçe karakterli giriş/çıkış yazımlarını dahili GIRIS/CIKIS sabitlerine normalize eder.
     private String normalizeType(String hareketTipi) {
         String value = hareketTipi.trim().toUpperCase();
         if ("GİRİS".equals(value)) {
@@ -144,11 +191,13 @@ public class StokHareketiService {
         return value;
     }
 
+    // Id ile StokHareketi entity döner; yoksa not found.
     private StokHareketi getEntityById(Long id) {
         return stokHareketiRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id));
     }
 
+    // DTO'dan yeni StokHareketi entity oluşturur (ilişkileri çözerek).
     private StokHareketi fromRequest(StokHareketiRequestDto request) {
         StokHareketi entity = new StokHareketi();
         entity.setTarih(request.getTarih());
@@ -161,11 +210,13 @@ public class StokHareketiService {
         return entity;
     }
 
+    // Ürün id ile urun entity yükler.
     private urun resolveUrun(Long urunId) {
         return urunRepository.findById(urunId)
                 .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + urunId));
     }
 
+    // Depo id null ise null; doluysa depo entity yükler.
     private Depo resolveDepo(Long depoId) {
         if (depoId == null) {
             return null;
@@ -174,6 +225,7 @@ public class StokHareketiService {
                 .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
     }
 
+    // Tedarik id null ise null; doluysa tedarik entity yükler.
     private Tedarik resolveTedarik(Long tedarikId) {
         if (tedarikId == null) {
             return null;
@@ -182,6 +234,7 @@ public class StokHareketiService {
                 .orElseThrow(() -> new ResourceNotFoundException("Tedarik bulunamadi. id=" + tedarikId));
     }
 
+    // StokHareketi entity alanlarını API cevabı DTO'suna kopyalar.
     private StokHareketiResponseDto toDto(StokHareketi entity) {
         StokHareketiResponseDto dto = new StokHareketiResponseDto();
         dto.setId(entity.getId());
@@ -195,4 +248,3 @@ public class StokHareketiService {
         return dto;
     }
 }
-

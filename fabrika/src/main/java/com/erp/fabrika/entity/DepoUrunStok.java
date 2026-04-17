@@ -9,6 +9,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+// Belirli bir depodaki belirli bir ürünün miktarını tutan ara tablo (depo_urun_stok) varlığıdır.
 @Entity
 @Table(
         name = "depo_urun_stok",

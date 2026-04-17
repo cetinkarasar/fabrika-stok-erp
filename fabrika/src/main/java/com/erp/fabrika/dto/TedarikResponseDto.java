@@ -1,5 +1,6 @@
 package com.erp.fabrika.dto;
 
+// Tedarik kaydının istemciye güvenli şekilde dönüşünde kullanılan kimlik ve referans alanlarını taşır.
 public class TedarikResponseDto {
     private Long id;
     private Integer miktar;

@@ -6,8 +6,9 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
 @SpringBootApplication
 public class FabrikaApplication {
 
-	public static void main(String[] args) {
-		SpringApplication.run(FabrikaApplication.class, args);
-	}
+    // Spring Boot uygulamasını başlatır ve web/veri katmanı bağlamını ayağa kaldırır.
+    public static void main(String[] args) {
+        SpringApplication.run(FabrikaApplication.class, args);
+    }
 
 }

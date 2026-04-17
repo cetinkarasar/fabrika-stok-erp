@@ -3,6 +3,7 @@ package com.erp.fabrika.entity;
 import jakarta.persistence.*;
 import java.util.Date;
 
+// Stok giris/cikis hareketlerini kaydeden stok_hareketi tablosunun JPA karsiligidir.
 @Entity
 @Table(name = "stok_hareketi")
 public class StokHareketi {

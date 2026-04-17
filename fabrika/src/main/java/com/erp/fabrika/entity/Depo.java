@@ -2,6 +2,7 @@ package com.erp.fabrika.entity;
 
 import jakarta.persistence.*;
 
+// Veritabanındaki depo tablosunu temsil eden JPA varlığı; depo adı ve adres bilgisini saklar.
 @Entity
 @Table(name = "depo")
 public class Depo {

@@ -2,6 +2,7 @@ package com.erp.fabrika.entity;
 
 import jakarta.persistence.*;
 
+// Tedarik tablosunu temsil eder; ürün, tedarikçi, isteğe bağlı depo ve miktar/fiyat içerir.
 @Entity
 @Table(name = "tedarik")
 public class Tedarik {
