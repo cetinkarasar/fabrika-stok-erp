@@ -28,6 +28,68 @@ public class StokHareketi {
     @JoinColumn(name = "tedarik_id")
     private Tedarik tedarik;
 
-    // Getter & Setter
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Date getTarih() {
+        return tarih;
+    }
+
+    public void setTarih(Date tarih) {
+        this.tarih = tarih;
+    }
+
+    public Integer getMiktar() {
+        return miktar;
+    }
+
+    public void setMiktar(Integer miktar) {
+        this.miktar = miktar;
+    }
+
+    public String getHareketTipi() {
+        return hareketTipi;
+    }
+
+    public void setHareketTipi(String hareketTipi) {
+        this.hareketTipi = hareketTipi;
+    }
+
+    public String getAciklama() {
+        return aciklama;
+    }
+
+    public void setAciklama(String aciklama) {
+        this.aciklama = aciklama;
+    }
+
+    public urun getUrun() {
+        return urun;
+    }
+
+    public void setUrun(urun urun) {
+        this.urun = urun;
+    }
+
+    public Depo getDepo() {
+        return depo;
+    }
+
+    public void setDepo(Depo depo) {
+        this.depo = depo;
+    }
+
+    public Tedarik getTedarik() {
+        return tedarik;
+    }
+
+    public void setTedarik(Tedarik tedarik) {
+        this.tedarik = tedarik;
+    }
 }
 

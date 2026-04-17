@@ -1,8 +1,10 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.StokHareketi;
+import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.StokHareketiRepository;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,18 +35,27 @@ public class StokHareketiController {
     }
 
     @GetMapping("/{id}")
-    public StokHareketi getById(@PathVariable Long id) {
-        return stokHareketiRepository.findById(id).orElse(null);
+    public ResponseEntity<StokHareketi> getById(@PathVariable Long id) {
+        StokHareketi found = stokHareketiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id));
+        return ResponseEntity.ok(found);
     }
 
     @PutMapping("/{id}")
-    public StokHareketi update(@PathVariable Long id, @RequestBody StokHareketi hareket) {
-        return stokHareketiRepository.save(hareket);
+    public ResponseEntity<StokHareketi> update(@PathVariable Long id, @RequestBody StokHareketi hareket) {
+        StokHareketi existing = stokHareketiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id));
+        hareket.setId(existing.getId());
+        return ResponseEntity.ok(stokHareketiRepository.save(hareket));
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        if (!stokHareketiRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + id);
+        }
         stokHareketiRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
 

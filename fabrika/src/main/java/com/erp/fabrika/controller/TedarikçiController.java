@@ -1,8 +1,10 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.Tedarikçi;
+import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.TedarikçiRepository;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,18 +35,27 @@ public class TedarikçiController {
     }
 
     @GetMapping("/{id}")
-    public Tedarikçi getById(@PathVariable Long id) {
-        return tedarikçiRepository.findById(id).orElse(null);
+    public ResponseEntity<Tedarikçi> getById(@PathVariable Long id) {
+        Tedarikçi found = tedarikçiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id));
+        return ResponseEntity.ok(found);
     }
 
     @PutMapping("/{id}")
-    public Tedarikçi update(@PathVariable Long id, @RequestBody Tedarikçi tedarikçi) {
-        return tedarikçiRepository.save(tedarikçi);
+    public ResponseEntity<Tedarikçi> update(@PathVariable Long id, @RequestBody Tedarikçi tedarikçi) {
+        Tedarikçi existing = tedarikçiRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id));
+        tedarikçi.setId(existing.getId());
+        return ResponseEntity.ok(tedarikçiRepository.save(tedarikçi));
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        if (!tedarikçiRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Tedarikci bulunamadi. id=" + id);
+        }
         tedarikçiRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
 

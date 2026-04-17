@@ -13,6 +13,28 @@ public class Depo {
     private String depoAdi;
     private String adres;
 
-    // Getter & Setter
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public String getDepoAdi() {
+        return depoAdi;
+    }
+
+    public void setDepoAdi(String depoAdi) {
+        this.depoAdi = depoAdi;
+    }
+
+    public String getAdres() {
+        return adres;
+    }
+
+    public void setAdres(String adres) {
+        this.adres = adres;
+    }
 }
 

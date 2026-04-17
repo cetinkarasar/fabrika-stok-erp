@@ -21,6 +21,44 @@ public class Tedarik {
     @JoinColumn(name = "tedarikci_id")
     private Tedarikçi tedarikci;
 
-    // Getter & Setter
+    public Long getId() {
+        return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Integer getMiktar() {
+        return miktar;
+    }
+
+    public void setMiktar(Integer miktar) {
+        this.miktar = miktar;
+    }
+
+    public Double getBirimFiyat() {
+        return birimFiyat;
+    }
+
+    public void setBirimFiyat(Double birimFiyat) {
+        this.birimFiyat = birimFiyat;
+    }
+
+    public urun getUrun() {
+        return urun;
+    }
+
+    public void setUrun(urun urun) {
+        this.urun = urun;
+    }
+
+    public Tedarikçi getTedarikci() {
+        return tedarikci;
+    }
+
+    public void setTedarikci(Tedarikçi tedarikci) {
+        this.tedarikci = tedarikci;
+    }
 }
 

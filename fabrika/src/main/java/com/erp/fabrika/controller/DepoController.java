@@ -1,8 +1,10 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.Depo;
+import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.DepoRepository;
 import java.util.List;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -33,18 +35,27 @@ public class DepoController {
     }
 
     @GetMapping("/{id}")
-    public Depo getById(@PathVariable Long id) {
-        return depoRepository.findById(id).orElse(null);
+    public ResponseEntity<Depo> getById(@PathVariable Long id) {
+        Depo found = depoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
+        return ResponseEntity.ok(found);
     }
 
     @PutMapping("/{id}")
-    public Depo update(@PathVariable Long id, @RequestBody Depo depo) {
-        return depoRepository.save(depo);
+    public ResponseEntity<Depo> update(@PathVariable Long id, @RequestBody Depo depo) {
+        Depo existing = depoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
+        depo.setId(existing.getId());
+        return ResponseEntity.ok(depoRepository.save(depo));
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) {
+    public ResponseEntity<Void> delete(@PathVariable Long id) {
+        if (!depoRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Depo bulunamadi. id=" + id);
+        }
         depoRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
     }
 }
 
