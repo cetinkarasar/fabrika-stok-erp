@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>React Urunler</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 24px; background: #f7f7f7; color: #222; }
+    h1 { margin: 0 0 8px; }
+    .meta { margin-bottom: 16px; color: #666; }
+    .error { color: #b00020; }
+    .wrap { overflow-x: auto; background: #fff; border: 1px solid #ddd; border-radius: 6px; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #eee; padding: 10px; text-align: left; white-space: nowrap; }
+    th { background: #f2f2f2; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+  <script>
+    const { useEffect, useState } = React;
+
+    function toCell(value) {
+      if (value === null || value === undefined) return "-";
+      if (typeof value === "object") return JSON.stringify(value);
+      return String(value);
+    }
+
+    function UrunTable({ rows }) {
+      if (!rows.length) return React.createElement("p", null, "Urun bulunamadi.");
+
+      const columns = Array.from(
+        rows.reduce((set, row) => {
+          Object.keys(row || {}).forEach((key) => set.add(key));
+          return set;
+        }, new Set())
+      );
+
+      return React.createElement(
+        "div",
+        { className: "wrap" },
+        React.createElement(
+          "table",
+          null,
+          React.createElement(
+            "thead",
+            null,
+            React.createElement(
+              "tr",
+              null,
+              ...columns.map((column) => React.createElement("th", { key: column }, column))
+            )
+          ),
+          React.createElement(
+            "tbody",
+            null,
+            ...rows.map((row, rowIndex) =>
+              React.createElement(
+                "tr",
+                { key: row.id ?? rowIndex },
+                ...columns.map((column) =>
+                  React.createElement("td", { key: (row.id ?? rowIndex) + "-" + column }, toCell(row[column]))
+                )
+              )
+            )
+          )
+        )
+      );
+    }
+
+    function App() {
+      const [rows, setRows] = useState([]);
+      const [loading, setLoading] = useState(true);
+      const [error, setError] = useState("");
+
+      useEffect(() => {
+        async function load() {
+          try {
+            const response = await axios.get("/urunler");
+            setRows(Array.isArray(response.data) ? response.data : []);
+          } catch (err) {
+            setError(err?.message || "Urunler alinamadi.");
+          } finally {
+            setLoading(false);
+          }
+        }
+        load();
+      }, []);
+
+      return React.createElement(
+        "main",
+        null,
+        React.createElement("h1", null, "React Urun Listesi"),
+        React.createElement("p", { className: "meta" }, "Kaynak: http://localhost:8080/urunler"),
+        loading ? React.createElement("p", null, "Yukleniyor...") : null,
+        !loading && error ? React.createElement("p", { className: "error" }, error) : null,
+        !loading && !error ? React.createElement(UrunTable, { rows }) : null
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+  </script>
+</body>
+</html>
