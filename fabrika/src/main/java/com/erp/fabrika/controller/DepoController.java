@@ -1,6 +1,8 @@
 package com.erp.fabrika.controller;
 
-import com.erp.fabrika.entity.Depo;
+import com.erp.fabrika.dto.DepoRequestDto;
+import com.erp.fabrika.dto.DepoResponseDto;
+import com.erp.fabrika.dto.DepoUrunTasimaRequestDto;
 import com.erp.fabrika.entity.DepoUrunStok;
 import com.erp.fabrika.service.DepoService;
 import java.util.List;
@@ -20,36 +22,30 @@ public class DepoController {
 
     private final DepoService depoService;
 
-    // Depo iş kurallarını DepoService üzerinden sunar.
     public DepoController(DepoService depoService) {
         this.depoService = depoService;
     }
 
-    // HTTP GET: tüm depoları JSON listesi olarak döner.
     @GetMapping
-    public List<Depo> getAll() {
-        return depoService.getAll();
+    public List<DepoResponseDto> getAll() {
+        return depoService.getAllAsDto();
     }
 
-    // HTTP POST: istek gövdesindeki depoyu oluşturur ve kaydedilmiş halini döner.
     @PostMapping
-    public Depo create(@RequestBody Depo depo) {
-        return depoService.create(depo);
+    public DepoResponseDto create(@RequestBody DepoRequestDto request) {
+        return depoService.create(request);
     }
 
-    // HTTP GET /{id}: tek depo detayını döner.
     @GetMapping("/{id}")
-    public ResponseEntity<Depo> getById(@PathVariable Long id) {
-        return ResponseEntity.ok(depoService.getById(id));
+    public ResponseEntity<DepoResponseDto> getById(@PathVariable Long id) {
+        return ResponseEntity.ok(depoService.getByIdAsDto(id));
     }
 
-    // HTTP GET: verilen depodaki tüm ürün stok satırlarını listeler.
     @GetMapping("/{depoId}/urun-stoklari")
     public List<DepoUrunStok> listDepoUrunStoklari(@PathVariable Long depoId) {
         return depoService.listDepoUrunStoklari(depoId);
     }
 
-    // HTTP GET: belirli depo ve ürün için tek stok satırını döner.
     @GetMapping("/{depoId}/urun-stoklari/{urunId}")
     public ResponseEntity<DepoUrunStok> getDepoUrunStoku(
             @PathVariable Long depoId,
@@ -58,13 +54,19 @@ public class DepoController {
         return ResponseEntity.ok(depoService.getDepoUrunStoku(depoId, urunId));
     }
 
-    // HTTP PUT: id ile eşleşen depoyu gövde verisiyle günceller.
-    @PutMapping("/{id}")
-    public ResponseEntity<Depo> update(@PathVariable Long id, @RequestBody Depo depo) {
-        return ResponseEntity.ok(depoService.update(id, depo));
+    @PostMapping("/{depoId}/urun-tasima")
+    public ResponseEntity<DepoResponseDto> urunuDepoyaTasi(
+            @PathVariable Long depoId,
+            @RequestBody DepoUrunTasimaRequestDto request
+    ) {
+        return ResponseEntity.ok(depoService.urunuDepoyaTasi(depoId, request));
     }
 
-    // HTTP DELETE: depoyu siler; başarıda 204 No Content döner.
+    @PutMapping("/{id}")
+    public ResponseEntity<DepoResponseDto> update(@PathVariable Long id, @RequestBody DepoRequestDto request) {
+        return ResponseEntity.ok(depoService.update(id, request));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable Long id) {
         depoService.delete(id);

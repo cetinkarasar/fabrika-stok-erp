@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -40,8 +41,8 @@ public class AuditLogService {
 
     // Aktif HTTP isteğinden X-User başlığını okur; yoksa anonymous, istek bağlamı yoksa system döner.
     private String resolveActor() {
-        ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-        if (attributes == null) {
+        RequestAttributes ra = RequestContextHolder.getRequestAttributes();
+        if (!(ra instanceof ServletRequestAttributes attributes)) {
             return "system";
         }
         HttpServletRequest request = attributes.getRequest();

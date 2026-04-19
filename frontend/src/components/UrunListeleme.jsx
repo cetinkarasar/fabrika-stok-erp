@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import axiosClient from "../api/axiosClient";
 import { API_BASE_URL, endpoints } from "../api/endpoints";
+import { useToast } from "../context/ToastContext";
 import { idToBarkodDisplay, isDusukStok } from "../util/urunDisplay";
 import UrunFormModal from "./UrunFormModal";
 
@@ -56,6 +57,7 @@ function compare(a, b, key, dir) {
 }
 
 export default function UrunListeleme() {
+  const { showToast } = useToast();
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -124,9 +126,10 @@ export default function UrunListeleme() {
     if (!window.confirm(`“${row.urunAdi}” silinsin mi?`)) return;
     try {
       await axiosClient.delete(endpoints.urun(row.id));
+      showToast("Ürün silindi.", "success");
       await load();
     } catch (err) {
-      window.alert(err?.response?.data?.message || err?.message || "Silinemedi.");
+      showToast(err?.response?.data?.message || err?.message || "Silinemedi.", "error");
     }
   }
 
@@ -134,13 +137,15 @@ export default function UrunListeleme() {
     try {
       if (modal.mode === "edit" && modal.row) {
         await axiosClient.put(endpoints.urun(modal.row.id), payload);
+        showToast("Ürün güncellendi.", "success");
       } else {
         await axiosClient.post(endpoints.urunler, payload);
+        showToast("Ürün eklendi.", "success");
       }
       setModal({ open: false, mode: "create", row: null });
       await load();
     } catch (err) {
-      window.alert(err?.response?.data?.message || err?.message || "Kayıt başarısız.");
+      showToast(err?.response?.data?.message || err?.message || "Kayıt başarısız.", "error");
     }
   }
 
@@ -195,7 +200,7 @@ export default function UrunListeleme() {
       {!loading && !error && (
         <section className="card card--table">
           <div className="table-scroll">
-            <table className="data-table">
+            <table className="data-table data-table--zebra">
               <thead>
                 <tr>
                   {[
@@ -237,17 +242,19 @@ export default function UrunListeleme() {
                       </td>
                       <td>{row.minimumStok ?? "—"}</td>
                       <td>
-                        <div className="row-actions">
+                        <div className="row-actions row-actions--labeled">
                           <button
                             type="button"
-                            className="icon-btn"
+                            className="icon-btn icon-btn--edit"
                             title="Düzenle"
                             onClick={() => setModal({ open: true, mode: "edit", row })}
                           >
                             <IconEdit />
+                            <span className="icon-btn__label">Düzenle</span>
                           </button>
-                          <button type="button" className="icon-btn" title="Sil" onClick={() => handleDelete(row)}>
+                          <button type="button" className="icon-btn icon-btn--danger" title="Sil" onClick={() => handleDelete(row)}>
                             <IconTrash />
+                            <span className="icon-btn__label">Sil</span>
                           </button>
                         </div>
                       </td>

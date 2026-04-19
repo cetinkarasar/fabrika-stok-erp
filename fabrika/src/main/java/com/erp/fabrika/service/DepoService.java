@@ -1,11 +1,17 @@
 package com.erp.fabrika.service;
 
+import com.erp.fabrika.dto.DepoRequestDto;
+import com.erp.fabrika.dto.DepoResponseDto;
+import com.erp.fabrika.dto.DepoUrunTasimaRequestDto;
 import com.erp.fabrika.entity.Depo;
 import com.erp.fabrika.entity.DepoUrunStok;
+import com.erp.fabrika.entity.Personel;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.DepoRepository;
 import com.erp.fabrika.repository.DepoUrunStokRepository;
+import com.erp.fabrika.repository.PersonelRepository;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -15,55 +21,67 @@ public class DepoService {
 
     private final DepoRepository depoRepository;
     private final DepoUrunStokRepository depoUrunStokRepository;
+    private final PersonelRepository personelRepository;
     private final AuditLogService auditLogService;
+    private final StokYonetimService stokYonetimService;
 
-    // Depo, depo-ürün stoku ve audit bağımlılıklarını enjekte eder.
     public DepoService(
             DepoRepository depoRepository,
             DepoUrunStokRepository depoUrunStokRepository,
-            AuditLogService auditLogService
+            PersonelRepository personelRepository,
+            AuditLogService auditLogService,
+            StokYonetimService stokYonetimService
     ) {
         this.depoRepository = depoRepository;
         this.depoUrunStokRepository = depoUrunStokRepository;
+        this.personelRepository = personelRepository;
         this.auditLogService = auditLogService;
+        this.stokYonetimService = stokYonetimService;
     }
 
-    // Tüm depo kayıtlarını veritabanından listeler.
-    public List<Depo> getAll() {
-        return depoRepository.findAll();
+    @Transactional(readOnly = true)
+    public List<DepoResponseDto> getAllAsDto() {
+        return depoRepository.findAllWithSorumlu().stream().map(this::toDto).collect(Collectors.toList());
     }
 
-    // Id ile tek depo döner; yoksa ResourceNotFoundException fırlatır.
-    public Depo getById(Long id) {
-        return depoRepository.findById(id)
+    @Transactional(readOnly = true)
+    public DepoResponseDto getByIdAsDto(Long id) {
+        Depo depo = depoRepository.findByIdWithSorumlu(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
+        return toDto(depo);
     }
 
-    // Doğrulama yapar, depoyu kaydeder ve CREATE audit kaydı yazar.
     @Transactional
-    public Depo create(Depo depo) {
-        validateDepo(depo, false);
+    public DepoResponseDto create(DepoRequestDto request) {
+        validateDepoRequest(request);
+        Depo depo = new Depo();
+        depo.setDepoAdi(request.getDepoAdi().trim());
+        depo.setAdres(StringUtils.hasText(request.getAdres()) ? request.getAdres().trim() : null);
+        depo.setKapasite(request.getKapasite());
+        depo.setSorumlu(resolvePersonel(request.getSorumluId()));
         Depo saved = depoRepository.save(depo);
         auditLogService.log("CREATE", "Depo", saved.getId(), "Depo olusturuldu: " + saved.getDepoAdi());
-        return saved;
+        return toDto(saved);
     }
 
-    // Mevcut depoyu bulur, alanları günceller, kaydeder ve UPDATE audit yazar.
     @Transactional
-    public Depo update(Long id, Depo depo) {
-        Depo existing = getById(id);
-        validateDepo(depo, true);
-        existing.setDepoAdi(depo.getDepoAdi());
-        existing.setAdres(depo.getAdres());
+    public DepoResponseDto update(Long id, DepoRequestDto request) {
+        Depo existing = depoRepository.findByIdWithSorumlu(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
+        validateDepoRequest(request);
+        existing.setDepoAdi(request.getDepoAdi().trim());
+        existing.setAdres(StringUtils.hasText(request.getAdres()) ? request.getAdres().trim() : null);
+        existing.setKapasite(request.getKapasite());
+        existing.setSorumlu(resolvePersonel(request.getSorumluId()));
         Depo saved = depoRepository.save(existing);
         auditLogService.log("UPDATE", "Depo", saved.getId(), "Depo guncellendi.");
-        return saved;
+        return toDto(saved);
     }
 
-    // Depoda ürün stok satırı varsa silmeyi reddeder; yoksa depoyu siler ve DELETE audit yazar.
     @Transactional
     public void delete(Long id) {
-        Depo existing = getById(id);
+        Depo existing = depoRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + id));
         long stokSatirlari = depoUrunStokRepository.countByDepo_Id(id);
         if (stokSatirlari > 0) {
             throw new IllegalArgumentException(
@@ -74,31 +92,105 @@ public class DepoService {
         auditLogService.log("DELETE", "Depo", id, "Depo silindi: " + existing.getDepoAdi());
     }
 
-    // Depo varlığını doğrular; o depodaki tüm depo-ürün stok satırlarını ürün id sırasına göre listeler.
     public List<DepoUrunStok> listDepoUrunStoklari(Long depoId) {
-        getById(depoId);
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
         return depoUrunStokRepository.findByDepo_IdOrderByUrun_Id(depoId);
     }
 
-    // Depo ve (depo, ürün) çifti için tek stok satırını döner; yoksa not found fırlatır.
     public DepoUrunStok getDepoUrunStoku(Long depoId, Long urunId) {
-        getById(depoId);
+        depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
         return depoUrunStokRepository.findByDepoIdAndUrunId(depoId, urunId)
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "Depo urun stoku bulunamadi. depoId=" + depoId + ", urunId=" + urunId
                 ));
     }
 
-    // Depo adı ve oluşturma kurallarını kontrol eder; ihlalde IllegalArgumentException fırlatır.
-    private void validateDepo(Depo depo, boolean update) {
-        if (depo == null) {
+    /**
+     * Urunun genel (mevcut) stogundan miktar dusulur; ayni miktar hedef depodaki depo-urun satirina eklenir.
+     * Depo kapasitesi tanimliysa toplam doluluk asilmamalidir; doluluk orani sum(miktar) uzerinden guncellenir.
+     */
+    @Transactional
+    public DepoResponseDto urunuDepoyaTasi(Long depoId, DepoUrunTasimaRequestDto request) {
+        if (request == null || request.getUrunId() == null) {
+            throw new IllegalArgumentException("Urun secilmelidir.");
+        }
+        Integer miktarBox = request.getMiktar();
+        if (miktarBox == null || miktarBox <= 0) {
+            throw new IllegalArgumentException("Miktar sifirdan buyuk olmalidir.");
+        }
+        int miktar = miktarBox;
+        Depo depo = depoRepository.findById(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+
+        long currentSum = depoUrunStokRepository.sumMiktarByDepo_Id(depoId);
+        long after = currentSum + (long) miktar;
+        Integer kap = depo.getKapasite();
+        if (kap != null && kap > 0 && after > kap) {
+            throw new IllegalArgumentException(
+                    "Depo kapasitesi yetersiz. Kapasite: " + kap + ", mevcut doluluk: " + currentSum + ", eklenmek istenen: " + miktar
+            );
+        }
+
+        stokYonetimService.applyUrunStok(request.getUrunId(), -miktar);
+        stokYonetimService.applyDepoStok(depoId, request.getUrunId(), miktar);
+
+        auditLogService.log(
+                "UPDATE",
+                "Depo",
+                depoId,
+                "Urun depoya tasindi. urunId=" + request.getUrunId() + ", miktar=" + miktar
+        );
+        Depo guncel = depoRepository.findByIdWithSorumlu(depoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+        return toDto(guncel);
+    }
+
+    private Personel resolvePersonel(Long sorumluId) {
+        if (sorumluId == null) {
+            throw new IllegalArgumentException("Depo sorumlusu secilmelidir.");
+        }
+        return personelRepository.findById(sorumluId)
+                .orElseThrow(() -> new IllegalArgumentException("Personel bulunamadi. id=" + sorumluId));
+    }
+
+    private void validateDepoRequest(DepoRequestDto request) {
+        if (request == null) {
             throw new IllegalArgumentException("Depo bos olamaz.");
         }
-        if (!StringUtils.hasText(depo.getDepoAdi())) {
+        if (!StringUtils.hasText(request.getDepoAdi())) {
             throw new IllegalArgumentException("Depo adi zorunludur.");
         }
-        if (!update && depo.getId() != null) {
-            throw new IllegalArgumentException("Yeni depo kaydinda id gonderilmemelidir.");
+        if (request.getSorumluId() == null) {
+            throw new IllegalArgumentException("Depo sorumlusu secilmelidir.");
         }
+        if (request.getKapasite() != null && request.getKapasite() < 0) {
+            throw new IllegalArgumentException("Kapasite negatif olamaz.");
+        }
+    }
+
+    private DepoResponseDto toDto(Depo d) {
+        long mevcut = depoUrunStokRepository.sumMiktarByDepo_Id(d.getId());
+        int mevcutInt = (int) Math.min(Integer.MAX_VALUE, mevcut);
+        DepoResponseDto dto = new DepoResponseDto();
+        dto.setId(d.getId());
+        dto.setDepoAdi(d.getDepoAdi());
+        dto.setAdres(d.getAdres());
+        dto.setKapasite(d.getKapasite());
+        dto.setMevcutDoluluk(mevcutInt);
+        dto.setDolulukYuzdesi(hesaplaYuzde(d.getKapasite(), mevcutInt));
+        if (d.getSorumlu() != null) {
+            dto.setSorumluId(d.getSorumlu().getId());
+            dto.setSorumluAdSoyad(d.getSorumlu().getAdSoyad());
+        }
+        return dto;
+    }
+
+    private static Integer hesaplaYuzde(Integer kapasite, int mevcut) {
+        if (kapasite == null || kapasite <= 0) {
+            return null;
+        }
+        return (int) Math.min(100, Math.round(100.0 * mevcut / kapasite));
     }
 }

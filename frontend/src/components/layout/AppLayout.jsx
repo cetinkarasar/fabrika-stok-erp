@@ -1,19 +1,11 @@
 import React from "react";
+import { NavLink } from "react-router-dom";
 
 function IconHome() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M3 9.5L12 3l9 6.5V21H3V9.5z" />
       <path d="M9 21V12h6v9" />
-    </svg>
-  );
-}
-
-function IconPanel() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <rect x="3" y="3" width="7" height="18" rx="1" />
-      <rect x="14" y="3" width="7" height="11" rx="1" />
     </svg>
   );
 }
@@ -28,11 +20,26 @@ function IconPackage({ active }) {
   );
 }
 
-function IconFile() {
+function IconWarehouse({ active }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6z" />
-      <path d="M14 2v6h6M16 13H8M16 17H8M10 9H8" />
+      <path d="M2 22V20l10-8 10 8v2" />
+      <path d="M6 22V11.5" />
+      <path d="M18 22V11.5" />
+      <path d="M10 22v-6h4v6" />
+      <path d="M2 20h20" opacity={active ? 0.9 : 0.6} />
+    </svg>
+  );
+}
+
+function IconTruck({ active }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
+      <path d="M15 18h2" />
+      <path d="M19 18h2a1 1 0 0 0 1-1v-3.18a1 1 0 0 0-.52-.87l-3.12-1.8a1 1 0 0 0-.5-.15H15" />
+      <circle cx="7.5" cy="18.5" r="2.5" fill={active ? "currentColor" : "none"} />
+      <circle cx="17.5" cy="18.5" r="2.5" fill={active ? "currentColor" : "none"} />
     </svg>
   );
 }
@@ -55,29 +62,60 @@ function IconLogout() {
   );
 }
 
+function sidebarLinkClass({ isActive }) {
+  return `app-sidebar__link${isActive ? " app-sidebar__link--active" : ""}`;
+}
+
 export default function AppLayout({ children }) {
   return (
     <div className="app-shell">
       <aside className="app-sidebar" aria-label="Ana menü">
-        <div className="app-sidebar__brand">FS</div>
+        <div className="app-sidebar__brand-row">
+          <div className="app-sidebar__brand-icon" aria-hidden>
+            FS
+          </div>
+          <div className="app-sidebar__brand-text">
+            <span className="app-sidebar__brand-title">Factory Stock</span>
+            <span className="app-sidebar__brand-sub">ERP</span>
+          </div>
+        </div>
         <nav className="app-sidebar__nav">
-          <button type="button" className="app-sidebar__link" title="Ana sayfa">
+          <NavLink to="/urunler" end className={sidebarLinkClass} title="Ürünler">
+            {({ isActive }) => (
+              <>
+                <IconPackage active={isActive} />
+                <span className="app-sidebar__label">Ürünler</span>
+              </>
+            )}
+          </NavLink>
+          <NavLink to="/depolar" end className={sidebarLinkClass} title="Depolar">
+            {({ isActive }) => (
+              <>
+                <IconWarehouse active={isActive} />
+                <span className="app-sidebar__label">Depolar</span>
+              </>
+            )}
+          </NavLink>
+          <NavLink to="/depolar/urun-tasima" className={sidebarLinkClass} title="Depoya ürün taşı">
+            {({ isActive }) => (
+              <>
+                <IconTruck active={isActive} />
+                <span className="app-sidebar__label">Depoya taşı</span>
+              </>
+            )}
+          </NavLink>
+          <span className="app-sidebar__sep" aria-hidden />
+          <button type="button" className="app-sidebar__link app-sidebar__link--muted" title="Ana sayfa (yakında)" disabled>
             <IconHome />
+            <span className="app-sidebar__label">Ana sayfa</span>
           </button>
-          <button type="button" className="app-sidebar__link" title="Panel">
-            <IconPanel />
-          </button>
-          <button type="button" className="app-sidebar__link app-sidebar__link--active" title="Ürünler">
-            <IconPackage active />
-          </button>
-          <button type="button" className="app-sidebar__link" title="Belgeler">
-            <IconFile />
-          </button>
-          <button type="button" className="app-sidebar__link" title="Kullanıcılar">
+          <button type="button" className="app-sidebar__link app-sidebar__link--muted" title="Kullanıcılar (yakında)" disabled>
             <IconUsers />
+            <span className="app-sidebar__label">Kullanıcılar</span>
           </button>
           <button type="button" className="app-sidebar__link app-sidebar__link--danger" title="Çıkış">
             <IconLogout />
+            <span className="app-sidebar__label">Çıkış</span>
           </button>
         </nav>
       </aside>
@@ -85,13 +123,13 @@ export default function AppLayout({ children }) {
         <header className="app-header">
           <span className="app-header__title">FABRİKA STOK ERP</span>
           <div className="app-header__user">
-            <span className="app-header__role">Depo Sorumlusu</span>
+            <span className="app-header__role">Depo sorumlusu</span>
             <div className="app-header__avatar" aria-hidden>
               DS
             </div>
           </div>
         </header>
-        <div className="app-content">{children}</div>
+        <main className="app-content">{children}</main>
       </div>
     </div>
   );

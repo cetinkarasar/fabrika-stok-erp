@@ -3,10 +3,33 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fabrika ERP</title>
-  <meta http-equiv="refresh" content="0; url=/react-urunler.html">
+  <title>Fabrika Stok ERP — API</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 32px; background: #f1f5f9; color: #1e293b; line-height: 1.5; }
+    .box { max-width: 560px; margin: 0 auto; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 28px; box-shadow: 0 1px 3px rgb(15 23 42 / 8%); }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    p { margin: 0 0 16px; color: #64748b; font-size: 14px; }
+    ul { margin: 0; padding-left: 20px; }
+    li { margin: 10px 0; }
+    a { color: #2563eb; word-break: break-all; }
+    code { background: #f1f5f9; padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .note { font-size: 13px; margin-top: 20px; padding-top: 16px; border-top: 1px solid #e2e8f0; color: #64748b; }
+  </style>
 </head>
 <body>
-  <p>Yonlendiriliyor... Eger otomatik acilmazsa <a href="/react-urunler.html">React urunler sayfasina git</a>.</p>
+  <div class="box">
+    <h1>Fabrika Stok ERP (Spring Boot)</h1>
+    <p>Bu adres API sunucusudur. Tam arayüz için Vite geliştirme sunucusunu kullanın.</p>
+    <ul>
+      <li><strong>React arayüz (geliştirme):</strong> <a href="http://localhost:5453">http://localhost:5453</a><br><span style="font-size:13px;color:#64748b">Proje: <code>frontend</code> → <code>npm run dev</code></span></li>
+      <li><strong>REST API tabanı:</strong> <a href="http://localhost:8080">http://localhost:8080</a></li>
+      <li><strong>Swagger UI:</strong> <a href="http://localhost:8080/swagger-ui/index.html">http://localhost:8080/swagger-ui/index.html</a></li>
+      <li><strong>Örnek:</strong> <a href="http://localhost:8080/depolar">GET /depolar</a>, <a href="http://localhost:8080/sorumlular">GET /sorumlular</a></li>
+    </ul>
+    <p class="note">
+      Veritabanı (Docker): <code>fabrika/docker-compose.yml</code> → PostgreSQL <strong>localhost:5435</strong>,
+      pgAdmin genelde <strong>http://localhost:8081</strong>.
+    </p>
+  </div>
 </body>
 </html>

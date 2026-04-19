@@ -3,10 +3,12 @@ package com.erp.fabrika.exception;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -42,6 +44,20 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
+    }
+
+    // JSON govde okunamadiginda (tip uyumsuzlugu, eksik alan).
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
+        log.debug("Gecersiz istek govdesi: {}", ex.getMessage());
+        return buildResponse(HttpStatus.BAD_REQUEST, "Istek govdesi gecersiz veya beklenen formatta degil.");
+    }
+
+    // Unique / FK / not-null ihlali (ornegin cift depo-urun satiri denemesi).
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Veri tabani kisiti: {}", ex.getMostSpecificCause().getMessage());
+        return buildResponse(HttpStatus.CONFLICT, "Veri tabani kisiti: kayit zaten var veya bagli kayit koparilamaz.");
     }
 
     // Yakalanmamış tüm istisnalar için genel HTTP 500 cevabı üretir (detay sızdırmadan).

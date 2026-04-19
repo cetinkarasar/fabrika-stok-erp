@@ -2,7 +2,7 @@ package com.erp.fabrika.entity;
 
 import jakarta.persistence.*;
 
-// Veritabanındaki depo tablosunu temsil eden JPA varlığı; depo adı ve adres bilgisini saklar.
+// Veritabanındaki depo tablosunu temsil eden JPA varlığı; depo adı, adres, kapasite ve sorumlu personeli saklar.
 @Entity
 @Table(name = "depo")
 public class Depo {
@@ -13,6 +13,12 @@ public class Depo {
 
     private String depoAdi;
     private String adres;
+
+    private Integer kapasite;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "sorumlu_id")
+    private Personel sorumlu;
 
     public Long getId() {
         return id;
@@ -36,6 +42,22 @@ public class Depo {
 
     public void setAdres(String adres) {
         this.adres = adres;
+    }
+
+    public Integer getKapasite() {
+        return kapasite;
+    }
+
+    public void setKapasite(Integer kapasite) {
+        this.kapasite = kapasite;
+    }
+
+    public Personel getSorumlu() {
+        return sorumlu;
+    }
+
+    public void setSorumlu(Personel sorumlu) {
+        this.sorumlu = sorumlu;
     }
 }
 
