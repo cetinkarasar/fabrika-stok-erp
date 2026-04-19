@@ -2,9 +2,11 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
 import DepoListeleme from "./components/DepoListeleme";
 import DepoUrunTasima from "./components/DepoUrunTasima";
+import LoginPage from "./components/LoginPage";
 import UrunListeleme from "./components/UrunListeleme";
+import { useAuth } from "./context/AuthContext";
 
-export default function App() {
+function AuthenticatedApp() {
   return (
     <AppLayout>
       <Routes>
@@ -15,4 +17,12 @@ export default function App() {
       </Routes>
     </AppLayout>
   );
+}
+
+export default function App() {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) {
+    return <LoginPage />;
+  }
+  return <AuthenticatedApp />;
 }
