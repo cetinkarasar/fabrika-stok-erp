@@ -32,9 +32,9 @@ public class AuthService {
     private final JwtService jwtService;
 
     public AuthResponse login(LoginRequest request) {
-        String username = request.getUsername().trim();
-        authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(username, request.getPassword()));
+        String username = normalizeUsername(request.getUsername());
+        String password = request.getPassword() == null ? "" : request.getPassword().trim();
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
         String token = jwtService.generateToken(userDetails);
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMs());
@@ -42,7 +42,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String username = request.getUsername().trim();
+        String username = normalizeUsername(request.getUsername());
         if (userRepository.existsByUsername(username)) {
             throw new IllegalArgumentException("Bu kullanici adi zaten kullaniliyor.");
         }
@@ -61,5 +61,16 @@ public class AuthService {
         UserDetails userDetails = userDetailsService.loadUserByUsername(username);
         String token = jwtService.generateToken(userDetails);
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMs());
+    }
+
+    private static String normalizeUsername(String raw) {
+        if (raw == null) {
+            return "";
+        }
+        String s = raw.trim();
+        if (s.length() >= 2 && ((s.startsWith("\"") && s.endsWith("\"")) || (s.startsWith("'") && s.endsWith("'")))) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        return s;
     }
 }

@@ -5,6 +5,7 @@ import com.erp.fabrika.entity.RoleName;
 import com.erp.fabrika.entity.User;
 import com.erp.fabrika.repository.RoleRepository;
 import com.erp.fabrika.repository.UserRepository;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,6 +29,9 @@ public class RoleAndAdminBootstrap implements ApplicationRunner {
     @Value("${app.bootstrap.admin-password}")
     private String adminPassword;
 
+    @Value("${app.bootstrap.sync-admin-password:false}")
+    private boolean syncAdminPassword;
+
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
@@ -39,7 +43,8 @@ public class RoleAndAdminBootstrap implements ApplicationRunner {
             }
         }
         String username = adminUsername.trim();
-        if (userRepository.findByUsername(username).isEmpty()) {
+        Optional<User> existing = userRepository.findByUsername(username);
+        if (existing.isEmpty()) {
             User admin = new User();
             admin.setUsername(username);
             admin.setPassword(passwordEncoder.encode(adminPassword));
@@ -47,6 +52,10 @@ public class RoleAndAdminBootstrap implements ApplicationRunner {
                     .findByName(RoleName.ADMIN)
                     .orElseThrow(() -> new IllegalStateException("ADMIN rolu bulunamadi."));
             admin.setRoles(Set.of(adminRole));
+            userRepository.save(admin);
+        } else if (syncAdminPassword) {
+            User admin = existing.get();
+            admin.setPassword(passwordEncoder.encode(adminPassword));
             userRepository.save(admin);
         }
     }

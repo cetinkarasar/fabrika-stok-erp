@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -58,6 +59,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
         log.warn("Veri tabani kisiti: {}", ex.getMostSpecificCause().getMessage());
         return buildResponse(HttpStatus.CONFLICT, "Veri tabani kisiti: kayit zaten var veya bagli kayit koparilamaz.");
+    }
+
+    // Login / kimlik dogrulama (yanlis sifre, kullanici yok vb.) — onceki davranis 500 "Beklenmeyen hata" idi.
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
+        log.warn("Kimlik dogrulama basarisiz: {}", ex.getMessage());
+        return buildResponse(HttpStatus.UNAUTHORIZED, "Kullanici adi veya sifre hatali.");
     }
 
     // Yakalanmamış tüm istisnalar için genel HTTP 500 cevabı üretir (detay sızdırmadan).
