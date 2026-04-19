@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/urunler")
+@RequestMapping({"/urunler", "/api/urunler"})
 public class UrunController {
 
     private final UrunService urunService;

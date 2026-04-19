@@ -5,25 +5,31 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const apiTarget = (env.VITE_API_TARGET || "http://localhost:8080").replace(/\/$/, "");
 
+  const proxy = {
+    "/stock-movements": { target: apiTarget, changeOrigin: true },
+    "/products": { target: apiTarget, changeOrigin: true },
+    "/warehouses": { target: apiTarget, changeOrigin: true },
+    "/depolar": { target: apiTarget, changeOrigin: true },
+    "/urunler": { target: apiTarget, changeOrigin: true },
+    "/sorumlular": { target: apiTarget, changeOrigin: true },
+    "/tedarikciler": { target: apiTarget, changeOrigin: true },
+    "/tedarikler": { target: apiTarget, changeOrigin: true },
+    "/stokhareketleri": { target: apiTarget, changeOrigin: true },
+    "/audit-logs": { target: apiTarget, changeOrigin: true },
+    "/api": { target: apiTarget, changeOrigin: true },
+  };
+
   return {
     plugins: [react()],
     server: {
       port: 5453,
       strictPort: true,
       host: true,
-      proxy: {
-        "/stock-movements": { target: apiTarget, changeOrigin: true },
-        "/products": { target: apiTarget, changeOrigin: true },
-        "/warehouses": { target: apiTarget, changeOrigin: true },
-        "/depolar": { target: apiTarget, changeOrigin: true },
-        "/urunler": { target: apiTarget, changeOrigin: true },
-        "/sorumlular": { target: apiTarget, changeOrigin: true },
-        "/tedarikciler": { target: apiTarget, changeOrigin: true },
-        "/tedarikler": { target: apiTarget, changeOrigin: true },
-        "/stokhareketleri": { target: apiTarget, changeOrigin: true },
-        "/audit-logs": { target: apiTarget, changeOrigin: true },
-        "/api": { target: apiTarget, changeOrigin: true },
-      },
+      proxy,
+    },
+    preview: {
+      port: 5453,
+      proxy,
     },
   };
 });
