@@ -11,6 +11,7 @@ public class StokHareketiRequestDto {
     private Long urunId;
     private Long depoId;
     private Long tedarikId;
+    private Long personelId;
 
     /** true ise hareket onay bekliyor sayilir (varsayilan: false). */
     private Boolean onayBekleniyor;
@@ -69,6 +70,14 @@ public class StokHareketiRequestDto {
 
     public void setTedarikId(Long tedarikId) {
         this.tedarikId = tedarikId;
+    }
+
+    public Long getPersonelId() {
+        return personelId;
+    }
+
+    public void setPersonelId(Long personelId) {
+        this.personelId = personelId;
     }
 
     public Boolean getOnayBekleniyor() {

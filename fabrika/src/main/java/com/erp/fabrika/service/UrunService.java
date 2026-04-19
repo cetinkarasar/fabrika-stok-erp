@@ -1,10 +1,12 @@
 package com.erp.fabrika.service;
 
+import com.erp.fabrika.dto.ProductOptionDto;
 import com.erp.fabrika.entity.urun;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.UrunRepository;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -24,6 +26,20 @@ public class UrunService {
     // Tüm ürün kayıtlarını listeler.
     public List<urun> getAll() {
         return urunRepository.findAll();
+    }
+
+    @Transactional(readOnly = true)
+    public List<ProductOptionDto> listProductOptions() {
+        return urunRepository.findAll(Sort.by(Sort.Order.asc("urunAdi"))).stream()
+                .map(u -> {
+                    ProductOptionDto dto = new ProductOptionDto();
+                    dto.setId(u.getId());
+                    dto.setName(u.getUrunAdi());
+                    dto.setBarcode(u.getBarkod());
+                    dto.setCurrentStock(u.getMevcutStok());
+                    return dto;
+                })
+                .collect(Collectors.toList());
     }
 
     // Id ile ürün döner; yoksa ResourceNotFoundException fırlatır.
@@ -55,6 +71,7 @@ public class UrunService {
         urun existing = getById(id);
         validateUrun(urun, true);
         existing.setUrunAdi(urun.getUrunAdi());
+        existing.setBarkod(urun.getBarkod());
         existing.setKategori(urun.getKategori());
         existing.setBirim(urun.getBirim());
         existing.setMinimumStok(urun.getMinimumStok());

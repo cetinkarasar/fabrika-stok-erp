@@ -46,6 +46,10 @@ function compare(a, b, key, dir) {
   const mul = dir === "asc" ? 1 : -1;
   let va = a[key];
   let vb = b[key];
+  if (key === "anaDepo") {
+    va = a.anaDepo ? 1 : 0;
+    vb = b.anaDepo ? 1 : 0;
+  }
   if (va == null && vb == null) return 0;
   if (va == null) return 1 * mul;
   if (vb == null) return -1 * mul;
@@ -164,6 +168,7 @@ export default function DepoListeleme() {
   const columns = [
     { key: "id", label: "ID" },
     { key: "depoAdi", label: "Depo adı" },
+    { key: "anaDepo", label: "Depo tipi" },
     { key: "adres", label: "Konum / adres" },
     { key: "sorumluAdSoyad", label: "Sorumlu personel" },
     { key: "kapasite", label: "Kapasite" },
@@ -175,8 +180,8 @@ export default function DepoListeleme() {
       <div className="urun-page__head">
         <h1 className="urun-page__title">Depo yönetimi</h1>
         <div className="urun-page__head-actions">
-          <Link to="/depolar/urun-tasima" className="btn btn--ghost">
-            Depoya ürün taşı
+          <Link to="/stok-hareketleri" className="btn btn--ghost">
+            Stok giriş / çıkış
           </Link>
           <button type="button" className="btn btn--success" onClick={() => setModal({ open: true, mode: "create", row: null })}>
             + Yeni depo ekle
@@ -229,7 +234,7 @@ export default function DepoListeleme() {
               <tbody>
                 {pageRows.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="data-table__empty">
+                    <td colSpan={8} className="data-table__empty">
                       Kayıt bulunamadı.
                     </td>
                   </tr>
@@ -238,6 +243,7 @@ export default function DepoListeleme() {
                     <tr key={row.id}>
                       <td>{row.id}</td>
                       <td>{row.depoAdi ?? "—"}</td>
+                      <td>{row.anaDepo ? <span className="depo-tip depo-tip--ana">Ana depo</span> : <span className="depo-tip">Yan depo</span>}</td>
                       <td>{row.adres ?? "—"}</td>
                       <td>{row.sorumluAdSoyad ?? "—"}</td>
                       <td className="mono">{row.kapasite != null ? `${nf.format(row.kapasite)} birim` : "—"}</td>

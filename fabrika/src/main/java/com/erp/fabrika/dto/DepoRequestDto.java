@@ -6,6 +6,8 @@ public class DepoRequestDto {
     private String adres;
     private Integer kapasite;
     private Long sorumluId;
+    /** Ana depo işaretlemesi; null veya false = yan depo. */
+    private Boolean anaDepo;
 
     public String getDepoAdi() {
         return depoAdi;
@@ -37,5 +39,13 @@ public class DepoRequestDto {
 
     public void setSorumluId(Long sorumluId) {
         this.sorumluId = sorumluId;
+    }
+
+    public Boolean getAnaDepo() {
+        return anaDepo;
+    }
+
+    public void setAnaDepo(Boolean anaDepo) {
+        this.anaDepo = anaDepo;
     }
 }

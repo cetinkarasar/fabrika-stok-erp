@@ -2,7 +2,6 @@ package com.erp.fabrika.controller;
 
 import com.erp.fabrika.dto.DepoRequestDto;
 import com.erp.fabrika.dto.DepoResponseDto;
-import com.erp.fabrika.dto.DepoUrunTasimaRequestDto;
 import com.erp.fabrika.entity.DepoUrunStok;
 import com.erp.fabrika.service.DepoService;
 import java.util.List;
@@ -54,14 +53,6 @@ public class DepoController {
             @PathVariable Long urunId
     ) {
         return ResponseEntity.ok(depoService.getDepoUrunStoku(depoId, urunId));
-    }
-
-    @PostMapping("/{depoId}/urun-tasima")
-    public ResponseEntity<DepoResponseDto> urunuDepoyaTasi(
-            @PathVariable Long depoId,
-            @RequestBody DepoUrunTasimaRequestDto request
-    ) {
-        return ResponseEntity.ok(depoService.urunuDepoyaTasi(depoId, request));
     }
 
     @PutMapping("/{id}")

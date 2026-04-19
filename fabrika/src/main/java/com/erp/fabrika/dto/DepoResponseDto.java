@@ -10,6 +10,7 @@ public class DepoResponseDto {
     private Integer dolulukYuzdesi;
     private Long sorumluId;
     private String sorumluAdSoyad;
+    private boolean anaDepo;
 
     public Long getId() {
         return id;
@@ -73,5 +74,13 @@ public class DepoResponseDto {
 
     public void setSorumluAdSoyad(String sorumluAdSoyad) {
         this.sorumluAdSoyad = sorumluAdSoyad;
+    }
+
+    public boolean isAnaDepo() {
+        return anaDepo;
+    }
+
+    public void setAnaDepo(boolean anaDepo) {
+        this.anaDepo = anaDepo;
     }
 }

@@ -1,9 +1,10 @@
 import { Route, Routes } from "react-router-dom";
 import AppLayout from "./components/layout/AppLayout";
-import DepoListeleme from "./components/DepoListeleme";
 import AdminHomePage from "./components/AdminHomePage";
+import DepoListeleme from "./components/DepoListeleme";
 import DepoUrunTasima from "./components/DepoUrunTasima";
 import LoginPage from "./components/LoginPage";
+import StokHareketleri from "./components/StokHareketleri";
 import UrunListeleme from "./components/UrunListeleme";
 import { useAuth } from "./context/AuthContext";
 
@@ -13,6 +14,7 @@ function AuthenticatedApp() {
       <Routes>
         <Route path="/" element={<AdminHomePage />} />
         <Route path="/urunler" element={<UrunListeleme />} />
+        <Route path="/stok-hareketleri" element={<StokHareketleri />} />
         <Route path="/depolar" element={<DepoListeleme />} />
         <Route path="/depolar/urun-tasima" element={<DepoUrunTasima />} />
       </Routes>

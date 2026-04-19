@@ -29,6 +29,10 @@ public class StokHareketi {
     @JoinColumn(name = "tedarik_id")
     private Tedarik tedarik;
 
+    @ManyToOne
+    @JoinColumn(name = "personel_id")
+    private Personel personel;
+
     /** JWT ile giris yapan kullanicinin kullanici adi; dashboard filtreleri icin. */
     @Column(name = "olusturan_username", length = 128)
     private String olusturanUsername;
@@ -101,6 +105,14 @@ public class StokHareketi {
         this.tedarik = tedarik;
     }
 
+    public Personel getPersonel() {
+        return personel;
+    }
+
+    public void setPersonel(Personel personel) {
+        this.personel = personel;
+    }
+
     public String getOlusturanUsername() {
         return olusturanUsername;
     }
@@ -117,4 +129,3 @@ public class StokHareketi {
         this.onayBekleniyor = onayBekleniyor;
     }
 }
-
