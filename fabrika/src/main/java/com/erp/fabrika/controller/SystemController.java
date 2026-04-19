@@ -20,4 +20,15 @@ public class SystemController {
         response.put("timestamp", Instant.now().toString());
         return response;
     }
+
+    /** Auth modulu tani: /api/auth/health 404 ise once bunu deneyin (ayni uygulama). */
+    @GetMapping("/auth-health")
+    public Map<String, Object> authHealth() {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("auth", "ok");
+        response.put("login", "POST /api/auth/login");
+        response.put("ping", "GET /api/auth/ping");
+        response.put("timestamp", Instant.now().toString());
+        return response;
+    }
 }

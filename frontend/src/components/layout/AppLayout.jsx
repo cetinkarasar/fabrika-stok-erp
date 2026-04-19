@@ -1,4 +1,5 @@
 import React from "react";
+import { useAuth } from "../../context/AuthContext";
 
 function IconHome() {
   return (
@@ -55,7 +56,18 @@ function IconLogout() {
   );
 }
 
+function initials(name) {
+  if (!name || typeof name !== "string") return "?";
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
+
 export default function AppLayout({ children }) {
+  const { username, logout } = useAuth();
+
   return (
     <div className="app-shell">
       <aside className="app-sidebar" aria-label="Ana menü">
@@ -76,7 +88,13 @@ export default function AppLayout({ children }) {
           <button type="button" className="app-sidebar__link" title="Kullanıcılar">
             <IconUsers />
           </button>
-          <button type="button" className="app-sidebar__link app-sidebar__link--danger" title="Çıkış">
+          <button
+            type="button"
+            className="app-sidebar__link app-sidebar__link--danger"
+            title="Çıkış"
+            aria-label="Çıkış yap"
+            onClick={() => logout()}
+          >
             <IconLogout />
           </button>
         </nav>
@@ -85,9 +103,9 @@ export default function AppLayout({ children }) {
         <header className="app-header">
           <span className="app-header__title">FABRİKA STOK ERP</span>
           <div className="app-header__user">
-            <span className="app-header__role">Depo Sorumlusu</span>
+            <span className="app-header__role">{username || "Kullanici"}</span>
             <div className="app-header__avatar" aria-hidden>
-              DS
+              {initials(username)}
             </div>
           </div>
         </header>

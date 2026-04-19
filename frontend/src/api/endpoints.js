@@ -1,9 +1,15 @@
 /**
- * Backend API tabani ve path sabitleri (tek yerden yonetim).
- * Gelistirme: .env.development icinde VITE_API_BASE_URL
+ * Backend API tabani.
+ * Gelistirme: VITE_API_BASE_URL bos ise istekler ayni origin (Vite proxy /api -> 8080).
+ * Dolu ise dogrudan o adrese gider (or. http://localhost:8080).
  */
+const envUrl = import.meta.env.VITE_API_BASE_URL;
 export const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL?.replace(/\/$/, "") || "http://localhost:8080";
+  envUrl != null && String(envUrl).trim() !== ""
+    ? String(envUrl).replace(/\/$/, "")
+    : import.meta.env.DEV
+      ? ""
+      : "http://localhost:8080";
 
 export const endpoints = {
   urunler: "/urunler",

@@ -15,6 +15,7 @@ public class WebCorsConfig {
         config.addAllowedOriginPattern("http://localhost:5453");
         config.addAllowedHeader("*");
         config.addAllowedMethod("*");
+        config.addExposedHeader("Authorization");
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
