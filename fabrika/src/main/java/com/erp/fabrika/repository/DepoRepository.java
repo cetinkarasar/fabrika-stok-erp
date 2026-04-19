@@ -10,6 +10,8 @@ import org.springframework.data.repository.query.Param;
 // Depo tablosu için Spring Data JPA CRUD ve sayfalama yetenekleri sağlar.
 public interface DepoRepository extends JpaRepository<Depo, Long> {
 
+    List<Depo> findBySorumlu_Id(Long personelId);
+
     @Query("SELECT d FROM Depo d LEFT JOIN FETCH d.sorumlu")
     List<Depo> findAllWithSorumlu();
 

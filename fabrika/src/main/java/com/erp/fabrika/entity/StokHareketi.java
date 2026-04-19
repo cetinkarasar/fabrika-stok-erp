@@ -29,6 +29,14 @@ public class StokHareketi {
     @JoinColumn(name = "tedarik_id")
     private Tedarik tedarik;
 
+    /** JWT ile giris yapan kullanicinin kullanici adi; dashboard filtreleri icin. */
+    @Column(name = "olusturan_username", length = 128)
+    private String olusturanUsername;
+
+    /** Onay bekleyen hareketler (gelecekte onay akisi ile guncellenir). */
+    @Column(name = "onay_bekleniyor", nullable = false)
+    private boolean onayBekleniyor = false;
+
     public Long getId() {
         return id;
     }
@@ -91,6 +99,22 @@ public class StokHareketi {
 
     public void setTedarik(Tedarik tedarik) {
         this.tedarik = tedarik;
+    }
+
+    public String getOlusturanUsername() {
+        return olusturanUsername;
+    }
+
+    public void setOlusturanUsername(String olusturanUsername) {
+        this.olusturanUsername = olusturanUsername;
+    }
+
+    public boolean isOnayBekleniyor() {
+        return onayBekleniyor;
+    }
+
+    public void setOnayBekleniyor(boolean onayBekleniyor) {
+        this.onayBekleniyor = onayBekleniyor;
     }
 }
 

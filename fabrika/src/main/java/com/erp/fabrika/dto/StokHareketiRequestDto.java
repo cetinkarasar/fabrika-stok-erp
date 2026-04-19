@@ -12,6 +12,9 @@ public class StokHareketiRequestDto {
     private Long depoId;
     private Long tedarikId;
 
+    /** true ise hareket onay bekliyor sayilir (varsayilan: false). */
+    private Boolean onayBekleniyor;
+
     public Date getTarih() {
         return tarih;
     }
@@ -66,5 +69,13 @@ public class StokHareketiRequestDto {
 
     public void setTedarikId(Long tedarikId) {
         this.tedarikId = tedarikId;
+    }
+
+    public Boolean getOnayBekleniyor() {
+        return onayBekleniyor;
+    }
+
+    public void setOnayBekleniyor(Boolean onayBekleniyor) {
+        this.onayBekleniyor = onayBekleniyor;
     }
 }

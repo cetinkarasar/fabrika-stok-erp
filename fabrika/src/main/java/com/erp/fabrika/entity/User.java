@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import java.util.HashSet;
 import java.util.Set;
@@ -39,4 +40,9 @@ public class User {
             joinColumns = @JoinColumn(name = "user_id"),
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles = new HashSet<>();
+
+    /** Depo sorumlusu kullanicinin bagli oldugu personel (depo.sorumlu ile eslesir). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "personel_id")
+    private Personel personel;
 }

@@ -12,6 +12,7 @@ export const API_BASE_URL =
       : "http://localhost:8080";
 
 export const endpoints = {
+  dashboardSummary: "/api/dashboard/summary",
   urunler: "/urunler",
   urunlerDusukStok: "/urunler/dusuk-stok",
   urun: (id) => `/urunler/${id}`,

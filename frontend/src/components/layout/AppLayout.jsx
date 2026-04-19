@@ -2,10 +2,10 @@ import React from "react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
 
-function IconHome() {
+function IconHome({ active }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M3 9.5L12 3l9 6.5V21H3V9.5z" />
+    <svg width="22" height="22" viewBox="0 0 24 24" fill={active ? "currentColor" : "none"} stroke="currentColor" strokeWidth="2">
+      <path d="M3 9.5L12 3l9 6.5V21H3V9.5z" opacity={active ? 0.95 : 1} />
       <path d="M9 21V12h6v9" />
     </svg>
   );
@@ -117,10 +117,14 @@ export default function AppLayout({ children }) {
             )}
           </NavLink>
           <span className="app-sidebar__sep" aria-hidden />
-          <button type="button" className="app-sidebar__link app-sidebar__link--muted" title="Ana sayfa (yakında)" disabled>
-            <IconHome />
-            <span className="app-sidebar__label">Ana sayfa</span>
-          </button>
+          <NavLink to="/" end className={sidebarLinkClass} title="Ana sayfa">
+            {({ isActive }) => (
+              <>
+                <IconHome active={isActive} />
+                <span className="app-sidebar__label">Ana sayfa</span>
+              </>
+            )}
+          </NavLink>
           <button type="button" className="app-sidebar__link app-sidebar__link--muted" title="Kullanıcılar (yakında)" disabled>
             <IconUsers />
             <span className="app-sidebar__label">Kullanıcılar</span>

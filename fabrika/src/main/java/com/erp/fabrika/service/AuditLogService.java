@@ -6,6 +6,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.RequestAttributes;
 import org.springframework.web.context.request.RequestContextHolder;
@@ -39,8 +42,17 @@ public class AuditLogService {
         auditLogRepository.save(log);
     }
 
-    // Aktif HTTP isteğinden X-User başlığını okur; yoksa anonymous, istek bağlamı yoksa system döner.
+    // Oncelik: JWT ile giris yapan kullanici; sonra X-User; yoksa anonymous / system.
     private String resolveActor() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth != null
+                && auth.isAuthenticated()
+                && !(auth instanceof AnonymousAuthenticationToken)
+                && auth.getName() != null
+                && !auth.getName().isBlank()
+                && !"anonymousUser".equals(auth.getPrincipal())) {
+            return auth.getName();
+        }
         RequestAttributes ra = RequestContextHolder.getRequestAttributes();
         if (!(ra instanceof ServletRequestAttributes attributes)) {
             return "system";

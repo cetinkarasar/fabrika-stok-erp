@@ -12,6 +12,8 @@ public class StokHareketiResponseDto {
     private Long urunId;
     private Long depoId;
     private Long tedarikId;
+    private String olusturanUsername;
+    private Boolean onayBekleniyor;
 
     public Long getId() {
         return id;
@@ -75,5 +77,21 @@ public class StokHareketiResponseDto {
 
     public void setTedarikId(Long tedarikId) {
         this.tedarikId = tedarikId;
+    }
+
+    public String getOlusturanUsername() {
+        return olusturanUsername;
+    }
+
+    public void setOlusturanUsername(String olusturanUsername) {
+        this.olusturanUsername = olusturanUsername;
+    }
+
+    public Boolean getOnayBekleniyor() {
+        return onayBekleniyor;
+    }
+
+    public void setOnayBekleniyor(Boolean onayBekleniyor) {
+        this.onayBekleniyor = onayBekleniyor;
     }
 }

@@ -22,4 +22,9 @@ public interface DepoUrunStokRepository extends JpaRepository<DepoUrunStok, Long
 
     @Query("SELECT COALESCE(SUM(d.miktar), 0) FROM DepoUrunStok d WHERE d.depo.id = :depoId")
     long sumMiktarByDepo_Id(@Param("depoId") Long depoId);
+
+    /** Tum depolarda: urun.birim_fiyat * depo_urun_stok.miktar toplami (depoda stok yoksa satir yoktur). */
+    @Query(
+            "SELECT COALESCE(SUM(COALESCE(d.urun.birimFiyat, 0) * COALESCE(d.miktar, 0)), 0) FROM DepoUrunStok d")
+    Double sumTotalStockValueInDepots();
 }

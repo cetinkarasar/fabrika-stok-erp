@@ -13,6 +13,8 @@ import com.erp.fabrika.repository.TedarikRepository;
 import com.erp.fabrika.repository.UrunRepository;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -96,6 +98,8 @@ public class StokHareketiService {
     public StokHareketiResponseDto create(StokHareketiRequestDto request) {
         validateRequest(request);
         StokHareketi hareket = fromRequest(request);
+        hareket.setOlusturanUsername(resolveCurrentUsername());
+        hareket.setOnayBekleniyor(Boolean.TRUE.equals(request.getOnayBekleniyor()));
         int delta = resolveDelta(request.getHareketTipi(), request.getMiktar());
         stokYonetimService.applyUrunStok(request.getUrunId(), delta);
         stokYonetimService.applyDepoStok(request.getDepoId(), request.getUrunId(), delta);
@@ -245,6 +249,20 @@ public class StokHareketiService {
         dto.setUrunId(entity.getUrun() == null ? null : entity.getUrun().getId());
         dto.setDepoId(entity.getDepo() == null ? null : entity.getDepo().getId());
         dto.setTedarikId(entity.getTedarik() == null ? null : entity.getTedarik().getId());
+        dto.setOlusturanUsername(entity.getOlusturanUsername());
+        dto.setOnayBekleniyor(entity.isOnayBekleniyor());
         return dto;
+    }
+
+    private static String resolveCurrentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return null;
+        }
+        Object principal = auth.getPrincipal();
+        if (principal == null || "anonymousUser".equals(principal)) {
+            return null;
+        }
+        return auth.getName();
     }
 }
