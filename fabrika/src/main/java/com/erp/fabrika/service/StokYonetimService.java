@@ -28,7 +28,20 @@ public class StokYonetimService {
         this.depoUrunStokRepository = depoUrunStokRepository;
     }
 
-    // Ürünün genel mevcut stok alanına delta ekler; negatif stok oluşursa hata fırlatır ve ürünü kaydeder.
+    /**
+     * Depo secili stok hareketi / tedarik: yalnizca depo-urun satiri; depo yoksa yalnizca urun.mevcutStok (depo disi serbest stok).
+     * Boylece depoya tasima (urun azalir + depo artar) ile cift sayim olusmaz; depodan cikis urun stoguna dokunmaz.
+     */
+    @Transactional
+    public void applyHareketKonumluDelta(Long depoId, Long urunId, int delta) {
+        if (depoId != null) {
+            applyDepoStok(depoId, urunId, delta);
+        } else {
+            applyUrunStok(urunId, delta);
+        }
+    }
+
+    // Ürünün depo disi (serbest) mevcut stok alanina delta ekler; negatif stok olusursa hata fırlatır.
     @Transactional
     public urun applyUrunStok(Long urunId, int delta) {
         urun urun = urunRepository.findById(urunId)

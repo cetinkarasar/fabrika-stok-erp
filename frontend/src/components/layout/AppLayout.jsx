@@ -33,14 +33,10 @@ function IconWarehouse({ active }) {
   );
 }
 
-function IconTruck({ active }) {
+function IconActivity() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2" />
-      <path d="M15 18h2" />
-      <path d="M19 18h2a1 1 0 0 0 1-1v-3.18a1 1 0 0 0-.52-.87l-3.12-1.8a1 1 0 0 0-.5-.15H15" />
-      <circle cx="7.5" cy="18.5" r="2.5" fill={active ? "currentColor" : "none"} />
-      <circle cx="17.5" cy="18.5" r="2.5" fill={active ? "currentColor" : "none"} />
+      <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
 }
@@ -108,11 +104,11 @@ export default function AppLayout({ children }) {
               </>
             )}
           </NavLink>
-          <NavLink to="/depolar/urun-tasima" className={sidebarLinkClass} title="Depoya ürün taşı">
+          <NavLink to="/stok-hareketleri" className={sidebarLinkClass} title="Stok hareketleri (giriş/çıkış)">
             {({ isActive }) => (
               <>
-                <IconTruck active={isActive} />
-                <span className="app-sidebar__label">Depoya taşı</span>
+                <IconActivity />
+                <span className="app-sidebar__label">Stok hareketleri</span>
               </>
             )}
           </NavLink>

@@ -7,6 +7,7 @@ const emptyForm = {
   adres: "",
   kapasite: "",
   sorumluId: "",
+  anaDepo: false,
 };
 
 export default function DepoFormModal({ open, mode, initial, onClose, onSubmit }) {
@@ -22,6 +23,7 @@ export default function DepoFormModal({ open, mode, initial, onClose, onSubmit }
         adres: initial.adres ?? "",
         kapasite: initial.kapasite ?? "",
         sorumluId: initial.sorumluId != null ? String(initial.sorumluId) : "",
+        anaDepo: Boolean(initial.anaDepo),
       });
     } else {
       setForm(emptyForm);
@@ -50,10 +52,10 @@ export default function DepoFormModal({ open, mode, initial, onClose, onSubmit }
   if (!open) return null;
 
   function handleChange(e) {
-    const { name, value } = e.target;
+    const { name, value, type, checked } = e.target;
     setForm((prev) => ({
       ...prev,
-      [name]: value,
+      [name]: type === "checkbox" ? checked : value,
     }));
   }
 
@@ -65,6 +67,7 @@ export default function DepoFormModal({ open, mode, initial, onClose, onSubmit }
       adres: String(form.adres).trim() || null,
       kapasite: form.kapasite === "" ? null : Number(form.kapasite),
       sorumluId: sid,
+      anaDepo: Boolean(form.anaDepo),
     };
     onSubmit(payload);
   }
@@ -82,6 +85,13 @@ export default function DepoFormModal({ open, mode, initial, onClose, onSubmit }
           <label className="field">
             <span>Depo adı</span>
             <input name="depoAdi" value={form.depoAdi} onChange={handleChange} required />
+          </label>
+          <label className="field field--checkbox">
+            <span>Ana depo</span>
+            <label className="checkbox-row">
+              <input type="checkbox" name="anaDepo" checked={form.anaDepo} onChange={handleChange} />
+              <span className="checkbox-row__hint">İşaretlenirse bu kayıt ana depo olarak listelenir; aksi halde yan depodur.</span>
+            </label>
           </label>
           <label className="field">
             <span>Konum / adres</span>

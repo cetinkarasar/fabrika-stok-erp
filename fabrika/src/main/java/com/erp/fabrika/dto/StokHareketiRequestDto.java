@@ -11,6 +11,7 @@ public class StokHareketiRequestDto {
     private Long urunId;
     private Long depoId;
     private Long tedarikId;
+    private Long personelId;
 
     public Date getTarih() {
         return tarih;
@@ -66,5 +67,13 @@ public class StokHareketiRequestDto {
 
     public void setTedarikId(Long tedarikId) {
         this.tedarikId = tedarikId;
+    }
+
+    public Long getPersonelId() {
+        return personelId;
+    }
+
+    public void setPersonelId(Long personelId) {
+        this.personelId = personelId;
     }
 }

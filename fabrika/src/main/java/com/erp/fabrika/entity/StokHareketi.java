@@ -29,6 +29,10 @@ public class StokHareketi {
     @JoinColumn(name = "tedarik_id")
     private Tedarik tedarik;
 
+    @ManyToOne
+    @JoinColumn(name = "personel_id")
+    private Personel personel;
+
     public Long getId() {
         return id;
     }
@@ -91,6 +95,14 @@ public class StokHareketi {
 
     public void setTedarik(Tedarik tedarik) {
         this.tedarik = tedarik;
+    }
+
+    public Personel getPersonel() {
+        return personel;
+    }
+
+    public void setPersonel(Personel personel) {
+        this.personel = personel;
     }
 }
 

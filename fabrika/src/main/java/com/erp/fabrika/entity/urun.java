@@ -12,6 +12,7 @@ public class urun {
     private Long id;
 
     private String urunAdi;
+    private String barkod;
     private String kategori;
     private String birim;
     private Integer mevcutStok;
@@ -32,6 +33,14 @@ public class urun {
 
     public void setUrunAdi(String urunAdi) {
         this.urunAdi = urunAdi;
+    }
+
+    public String getBarkod() {
+        return barkod;
+    }
+
+    public void setBarkod(String barkod) {
+        this.barkod = barkod;
     }
 
     public String getKategori() {

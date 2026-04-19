@@ -3,14 +3,17 @@ package com.erp.fabrika.service;
 import com.erp.fabrika.dto.TedarikRequestDto;
 import com.erp.fabrika.dto.TedarikResponseDto;
 import com.erp.fabrika.entity.Depo;
+import com.erp.fabrika.entity.StokHareketi;
 import com.erp.fabrika.entity.Tedarik;
 import com.erp.fabrika.entity.Tedarikçi;
 import com.erp.fabrika.entity.urun;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.DepoRepository;
+import com.erp.fabrika.repository.StokHareketiRepository;
 import com.erp.fabrika.repository.TedarikRepository;
 import com.erp.fabrika.repository.TedarikçiRepository;
 import com.erp.fabrika.repository.UrunRepository;
+import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
@@ -25,6 +28,7 @@ public class TedarikService {
     private final DepoRepository depoRepository;
     private final StokYonetimService stokYonetimService;
     private final AuditLogService auditLogService;
+    private final StokHareketiRepository stokHareketiRepository;
 
     // Tedarik ve ilişkili depolar ile stok/audit servislerini enjekte eder.
     public TedarikService(
@@ -33,7 +37,8 @@ public class TedarikService {
             TedarikçiRepository tedarikciRepository,
             DepoRepository depoRepository,
             StokYonetimService stokYonetimService,
-            AuditLogService auditLogService
+            AuditLogService auditLogService,
+            StokHareketiRepository stokHareketiRepository
     ) {
         this.tedarikRepository = tedarikRepository;
         this.urunRepository = urunRepository;
@@ -41,6 +46,7 @@ public class TedarikService {
         this.depoRepository = depoRepository;
         this.stokYonetimService = stokYonetimService;
         this.auditLogService = auditLogService;
+        this.stokHareketiRepository = stokHareketiRepository;
     }
 
     // Tüm tedarik kayıtlarını DTO listesine dönüştürerek döner.
@@ -93,13 +99,10 @@ public class TedarikService {
         validateRequest(request);
         Tedarik tedarik = fromRequest(request);
         Tedarik saved = tedarikRepository.save(tedarik);
-        stokYonetimService.applyUrunStok(saved.getUrun().getId(), saved.getMiktar());
-        stokYonetimService.applyDepoStok(
-                saved.getDepo() == null ? null : saved.getDepo().getId(),
-                saved.getUrun().getId(),
-                saved.getMiktar()
-        );
+        Long depoId = saved.getDepo() == null ? null : saved.getDepo().getId();
+        stokYonetimService.applyHareketKonumluDelta(depoId, saved.getUrun().getId(), saved.getMiktar());
         auditLogService.log("CREATE", "Tedarik", saved.getId(), "Tedarik olusturuldu.");
+        kaydetTedarikHareketini(saved);
         return toDto(saved);
     }
 
@@ -109,12 +112,8 @@ public class TedarikService {
         validateRequest(request);
         Tedarik existing = getEntityById(id);
 
-        stokYonetimService.applyUrunStok(existing.getUrun().getId(), -existing.getMiktar());
-        stokYonetimService.applyDepoStok(
-                existing.getDepo() == null ? null : existing.getDepo().getId(),
-                existing.getUrun().getId(),
-                -existing.getMiktar()
-        );
+        Long oldDepoId = existing.getDepo() == null ? null : existing.getDepo().getId();
+        stokYonetimService.applyHareketKonumluDelta(oldDepoId, existing.getUrun().getId(), -existing.getMiktar());
 
         existing.setMiktar(request.getMiktar());
         existing.setBirimFiyat(request.getBirimFiyat());
@@ -123,13 +122,10 @@ public class TedarikService {
         existing.setDepo(resolveDepo(request.getDepoId()));
 
         Tedarik saved = tedarikRepository.save(existing);
-        stokYonetimService.applyUrunStok(saved.getUrun().getId(), saved.getMiktar());
-        stokYonetimService.applyDepoStok(
-                saved.getDepo() == null ? null : saved.getDepo().getId(),
-                saved.getUrun().getId(),
-                saved.getMiktar()
-        );
+        Long newDepoId = saved.getDepo() == null ? null : saved.getDepo().getId();
+        stokYonetimService.applyHareketKonumluDelta(newDepoId, saved.getUrun().getId(), saved.getMiktar());
         auditLogService.log("UPDATE", "Tedarik", saved.getId(), "Tedarik guncellendi.");
+        syncTedarikHareketi(saved);
         return toDto(saved);
     }
 
@@ -137,12 +133,9 @@ public class TedarikService {
     @Transactional
     public void delete(Long id) {
         Tedarik existing = getEntityById(id);
-        stokYonetimService.applyUrunStok(existing.getUrun().getId(), -existing.getMiktar());
-        stokYonetimService.applyDepoStok(
-                existing.getDepo() == null ? null : existing.getDepo().getId(),
-                existing.getUrun().getId(),
-                -existing.getMiktar()
-        );
+        Long depoId = existing.getDepo() == null ? null : existing.getDepo().getId();
+        stokYonetimService.applyHareketKonumluDelta(depoId, existing.getUrun().getId(), -existing.getMiktar());
+        stokHareketiRepository.deleteAll(stokHareketiRepository.findByTedarik_Id(id));
         tedarikRepository.delete(existing);
         auditLogService.log("DELETE", "Tedarik", id, "Tedarik silindi.");
     }
@@ -196,6 +189,36 @@ public class TedarikService {
         }
         return depoRepository.findById(depoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + depoId));
+    }
+
+    private void kaydetTedarikHareketini(Tedarik saved) {
+        StokHareketi h = new StokHareketi();
+        h.setTarih(new Date());
+        h.setMiktar(saved.getMiktar());
+        h.setHareketTipi("GIRIS");
+        h.setAciklama("Tedarik girisi (otomatik)");
+        h.setUrun(saved.getUrun());
+        h.setDepo(saved.getDepo());
+        h.setTedarik(saved);
+        h.setPersonel(null);
+        stokHareketiRepository.save(h);
+    }
+
+    private void syncTedarikHareketi(Tedarik saved) {
+        List<StokHareketi> list = stokHareketiRepository.findByTedarik_Id(saved.getId());
+        if (list.isEmpty()) {
+            kaydetTedarikHareketini(saved);
+            return;
+        }
+        for (int i = 1; i < list.size(); i++) {
+            stokHareketiRepository.delete(list.get(i));
+        }
+        StokHareketi h = list.get(0);
+        h.setTarih(new Date());
+        h.setMiktar(saved.getMiktar());
+        h.setUrun(saved.getUrun());
+        h.setDepo(saved.getDepo());
+        stokHareketiRepository.save(h);
     }
 
     // Tedarik entity alanlarını API cevabı DTO'suna kopyalar.

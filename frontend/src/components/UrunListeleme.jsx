@@ -172,6 +172,10 @@ export default function UrunListeleme() {
         </button>
       </div>
 
+      <p className="urun-page__api-hint" style={{ margin: "0 0 14px" }}>
+        <strong>Mevcut stok</strong> depo dışı (serbest) miktardır. Depoya taşıma veya depolu giriş hareketi bu sütunu azaltır; depodaki adet depo listesi / depo-ürün stoklarında görünür.
+      </p>
+
       <section className="card card--search">
         <div className="card__label">Search</div>
         <div className="search-field">

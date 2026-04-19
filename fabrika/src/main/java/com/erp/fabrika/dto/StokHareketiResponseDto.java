@@ -12,6 +12,8 @@ public class StokHareketiResponseDto {
     private Long urunId;
     private Long depoId;
     private Long tedarikId;
+    private Long personelId;
+    private String personelAdSoyad;
 
     public Long getId() {
         return id;
@@ -75,5 +77,21 @@ public class StokHareketiResponseDto {
 
     public void setTedarikId(Long tedarikId) {
         this.tedarikId = tedarikId;
+    }
+
+    public Long getPersonelId() {
+        return personelId;
+    }
+
+    public void setPersonelId(Long personelId) {
+        this.personelId = personelId;
+    }
+
+    public String getPersonelAdSoyad() {
+        return personelAdSoyad;
+    }
+
+    public void setPersonelAdSoyad(String personelAdSoyad) {
+        this.personelAdSoyad = personelAdSoyad;
     }
 }
