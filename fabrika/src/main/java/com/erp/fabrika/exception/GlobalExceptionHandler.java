@@ -3,7 +3,6 @@ package com.erp.fabrika.exception;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -60,16 +59,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
         log.warn("Veri tabani kisiti: {}", ex.getMostSpecificCause().getMessage());
         return buildResponse(HttpStatus.CONFLICT, "Veri tabani kisiti: kayit zaten var veya bagli kayit koparilamaz.");
-    }
-
-    // Postgres kapali / baglanti reddi vb.; istemciye anlasilir mesaj (login dahil tum API).
-    @ExceptionHandler(DataAccessException.class)
-    public ResponseEntity<Map<String, Object>> handleDataAccess(DataAccessException ex) {
-        log.error("Veritabani erisim hatasi", ex);
-        return buildResponse(
-                HttpStatus.SERVICE_UNAVAILABLE,
-                "Veritabanina baglanilamiyor. Postgres calisiyor mu? (fabrika klasorunde: docker compose up -d, JDBC port 5435.)"
-        );
     }
 
     // Login / kimlik dogrulama (yanlis sifre, kullanici yok vb.) — onceki davranis 500 "Beklenmeyen hata" idi.

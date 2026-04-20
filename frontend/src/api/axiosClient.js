@@ -12,11 +12,9 @@ const axiosClient = axios.create({
 
 axiosClient.interceptors.request.use((config) => {
   const token = getToken();
-  const raw = config.url || "";
-  const path = raw.split("?")[0];
-  const isAuthEndpoint = path.includes("/api/auth/");
+  const url = config.url || "";
+  const isAuthEndpoint = url.includes("/api/auth/");
   if (token && !isAuthEndpoint) {
-    config.headers = config.headers || {};
     config.headers.Authorization = `Bearer ${token}`;
   }
   return config;

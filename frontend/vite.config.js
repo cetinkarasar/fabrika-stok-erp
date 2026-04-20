@@ -5,38 +5,18 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const apiTarget = (env.VITE_API_TARGET || "http://localhost:8080").replace(/\/$/, "");
 
-/**
- * React Router ile aynı path'te API proxy'si var; tarayici sayfa (text/html) isteyince
- * istegi Spring'e yollamak yerine SPA index'ini dondurur. Axios JSON istekleri proxy'den gecer.
- */
-function spaHtmlBypass(req) {
-  const accept = req.headers?.accept;
-  if (typeof accept === "string" && accept.includes("text/html")) {
-    return "/index.html";
-  }
-}
-
-function apiProxy() {
-  return {
-    target: apiTarget,
-    changeOrigin: true,
-    bypass: spaHtmlBypass,
-  };
-}
-
   const proxy = {
-    "/stock-movements": apiProxy(),
-    "/products": apiProxy(),
-    "/warehouses": apiProxy(),
-    "/depolar": apiProxy(),
-    "/urunler": apiProxy(),
-    "/sorumlular": apiProxy(),
-    "/tedarikciler": apiProxy(),
-    "/depo-sorumlulari": apiProxy(),
-    "/tedarikler": apiProxy(),
-    "/stokhareketleri": apiProxy(),
-    "/audit-logs": apiProxy(),
-    "/api": apiProxy(),
+    "/stock-movements": { target: apiTarget, changeOrigin: true },
+    "/products": { target: apiTarget, changeOrigin: true },
+    "/warehouses": { target: apiTarget, changeOrigin: true },
+    "/depolar": { target: apiTarget, changeOrigin: true },
+    "/urunler": { target: apiTarget, changeOrigin: true },
+    "/sorumlular": { target: apiTarget, changeOrigin: true },
+    "/tedarikciler": { target: apiTarget, changeOrigin: true },
+    "/tedarikler": { target: apiTarget, changeOrigin: true },
+    "/stokhareketleri": { target: apiTarget, changeOrigin: true },
+    "/audit-logs": { target: apiTarget, changeOrigin: true },
+    "/api": { target: apiTarget, changeOrigin: true },
   };
 
   return {
