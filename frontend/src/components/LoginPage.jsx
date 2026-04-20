@@ -15,9 +15,19 @@ export default function LoginPage() {
     try {
       await login(username, password);
     } catch (err) {
+      const data = err?.response?.data;
+      const fromBody =
+        typeof data === "string"
+          ? data
+          : data && typeof data === "object"
+            ? data.message || data.error || data.detail
+            : null;
       let msg =
-        err?.response?.data?.message ||
+        (typeof fromBody === "string" && fromBody.trim() ? fromBody.trim() : null) ||
         (err?.response?.status === 401 ? "Kullanici adi veya sifre hatali." : null) ||
+        (err?.response?.status === 503
+          ? "Sunucu veritabanina baglanamiyor; Postgres (docker compose) ayakta mi kontrol edin."
+          : null) ||
         err?.message ||
         "Giris yapilamadi.";
       if (typeof msg === "string" && msg.includes("No static resource")) {

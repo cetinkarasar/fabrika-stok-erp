@@ -41,6 +41,27 @@ function IconActivity() {
   );
 }
 
+function IconSupplier({ active }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 21h18M4 21V10l2-6h12l2 6v11" />
+      <path d="M7 4V3a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1" />
+      <path d="M7 14h4M7 18h10" opacity={active ? 1 : 0.85} />
+      <path d="M12 10v4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function IconDepoSorumlusu({ active }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 22V10l8-5 8 5v12" opacity={active ? 1 : 0.9} />
+      <path d="M9 22v-8h6v8" />
+      <circle cx="12" cy="7" r="2.5" fill={active ? "currentColor" : "none"} />
+    </svg>
+  );
+}
+
 function IconUsers() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -88,6 +109,14 @@ export default function AppLayout({ children }) {
           </div>
         </div>
         <nav className="app-sidebar__nav">
+          <NavLink to="/dashboard" end className={sidebarLinkClass} title="Ana sayfa">
+            {({ isActive }) => (
+              <>
+                <IconHome active={isActive} />
+                <span className="app-sidebar__label">Ana sayfa</span>
+              </>
+            )}
+          </NavLink>
           <NavLink to="/urunler" end className={sidebarLinkClass} title="Ürünler">
             {({ isActive }) => (
               <>
@@ -112,15 +141,23 @@ export default function AppLayout({ children }) {
               </>
             )}
           </NavLink>
-          <span className="app-sidebar__sep" aria-hidden />
-          <NavLink to="/" end className={sidebarLinkClass} title="Ana sayfa">
+          <NavLink to="/tedarikciler" end className={sidebarLinkClass} title="Tedarikçiler">
             {({ isActive }) => (
               <>
-                <IconHome active={isActive} />
-                <span className="app-sidebar__label">Ana sayfa</span>
+                <IconSupplier active={isActive} />
+                <span className="app-sidebar__label">Tedarikçiler</span>
               </>
             )}
           </NavLink>
+          <NavLink to="/depo-sorumlulari" end className={sidebarLinkClass} title="Depo sorumluları">
+            {({ isActive }) => (
+              <>
+                <IconDepoSorumlusu active={isActive} />
+                <span className="app-sidebar__label">Depo sorumluları</span>
+              </>
+            )}
+          </NavLink>
+          <span className="app-sidebar__sep" aria-hidden />
           <button type="button" className="app-sidebar__link app-sidebar__link--muted" title="Kullanıcılar (yakında)" disabled>
             <IconUsers />
             <span className="app-sidebar__label">Kullanıcılar</span>
