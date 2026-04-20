@@ -10,12 +10,20 @@ import org.springframework.data.repository.query.Param;
 // Depo başına ürün miktarı (depo_urun_stok) için özel sorgular ve CRUD sağlar.
 public interface DepoUrunStokRepository extends JpaRepository<DepoUrunStok, Long> {
 
-    // Aynı depo ve ürün için tek stok satırını döndürür (yoksa boş Optional).
-    @Query("SELECT d FROM DepoUrunStok d WHERE d.depo.id = :depoId AND d.urun.id = :urunId")
+    // Depo.sorumlu LAZY oldugundan JSON yazarken LazyInitializationException olmamasi icin iliskileri tek sorguda yukler.
+    @Query(
+            "SELECT DISTINCT d FROM DepoUrunStok d "
+                    + "JOIN FETCH d.depo dep JOIN FETCH dep.sorumlu JOIN FETCH d.urun "
+                    + "WHERE d.depo.id = :depoId AND d.urun.id = :urunId"
+    )
     Optional<DepoUrunStok> findByDepoIdAndUrunId(@Param("depoId") Long depoId, @Param("urunId") Long urunId);
 
-    // Bir depodaki tüm ürün stok satırlarını ürün id sırasına göre listeler.
-    List<DepoUrunStok> findByDepo_IdOrderByUrun_Id(Long depoId);
+    @Query(
+            "SELECT DISTINCT d FROM DepoUrunStok d "
+                    + "JOIN FETCH d.depo dep JOIN FETCH dep.sorumlu JOIN FETCH d.urun "
+                    + "WHERE d.depo.id = :depoId ORDER BY d.urun.id"
+    )
+    List<DepoUrunStok> findByDepo_IdOrderByUrun_Id(@Param("depoId") Long depoId);
 
     // Depoya bağlı depo-ürün stok satırı sayısını döner (silme öncesi kontrol için).
     long countByDepo_Id(Long depoId);

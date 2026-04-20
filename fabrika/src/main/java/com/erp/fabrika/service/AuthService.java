@@ -14,6 +14,7 @@ import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -34,9 +35,14 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
         String username = normalizeUsername(request.getUsername());
         String password = request.getPassword() == null ? "" : request.getPassword().trim();
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
-        UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-        String token = jwtService.generateToken(userDetails);
+        Authentication authentication =
+                authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(username, password));
+        Object authPrincipal = authentication.getPrincipal();
+        if (!(authPrincipal instanceof UserDetails)) {
+            throw new IllegalStateException("Kimlik dogrulama sonucu UserDetails bekleniyordu.");
+        }
+        UserDetails authenticatedUser = (UserDetails) authPrincipal;
+        String token = jwtService.generateToken(authenticatedUser);
         return new AuthResponse(token, "Bearer", jwtService.getExpirationMs());
     }
 

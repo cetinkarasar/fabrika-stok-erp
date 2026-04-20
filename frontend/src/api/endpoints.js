@@ -24,4 +24,8 @@ export const endpoints = {
   stokhareketleri: "/stokhareketleri",
   products: "/products",
   warehouses: "/warehouses",
+  tedarikciler: "/tedarikciler",
+  tedarikci: (id) => `/tedarikciler/${id}`,
+  depoSorumlulari: "/api/depo-sorumlulari",
+  depoSorumlusu: (id) => `/api/depo-sorumlulari/${id}`,
 };
