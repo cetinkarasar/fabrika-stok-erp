@@ -1,12 +1,15 @@
 package com.erp.fabrika.service;
 
+import com.erp.fabrika.dto.StockAdjustmentRequestDto;
 import com.erp.fabrika.dto.StokHareketiRequestDto;
 import com.erp.fabrika.dto.StokHareketiResponseDto;
 import com.erp.fabrika.dto.StockMovementCreateRequestDto;
 import com.erp.fabrika.dto.StockMovementResponseDto;
 import com.erp.fabrika.entity.Depo;
+import com.erp.fabrika.entity.HareketTipi;
 import com.erp.fabrika.entity.Personel;
 import com.erp.fabrika.entity.StokHareketi;
+import com.erp.fabrika.entity.User;
 import com.erp.fabrika.entity.urun;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.DepoRepository;
@@ -14,10 +17,14 @@ import com.erp.fabrika.repository.DepoUrunStokRepository;
 import com.erp.fabrika.repository.StokHareketiRepository;
 import com.erp.fabrika.repository.StokHareketiSpecifications;
 import com.erp.fabrika.repository.UrunRepository;
+import com.erp.fabrika.repository.UserRepository;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.Date;
 import java.util.List;
 import java.util.stream.Collectors;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -34,19 +41,25 @@ public class StockMovementService {
     private final DepoRepository depoRepository;
     private final DepoUrunStokRepository depoUrunStokRepository;
     private final UrunRepository urunRepository;
+    private final UserRepository userRepository;
+    private final AuditLogService auditLogService;
 
     public StockMovementService(
             StokHareketiRepository stokHareketiRepository,
             StokHareketiService stokHareketiService,
             DepoRepository depoRepository,
             DepoUrunStokRepository depoUrunStokRepository,
-            UrunRepository urunRepository
+            UrunRepository urunRepository,
+            UserRepository userRepository,
+            AuditLogService auditLogService
     ) {
         this.stokHareketiRepository = stokHareketiRepository;
         this.stokHareketiService = stokHareketiService;
         this.depoRepository = depoRepository;
         this.depoUrunStokRepository = depoUrunStokRepository;
         this.urunRepository = urunRepository;
+        this.userRepository = userRepository;
+        this.auditLogService = auditLogService;
     }
 
     @Transactional(readOnly = true)
@@ -55,15 +68,18 @@ public class StockMovementService {
             LocalDate endDate,
             String movementType,
             Long warehouseId,
-            Long productId
+            Long productId,
+            String createdByUsername
     ) {
         String movementTypeFilter = StringUtils.hasText(movementType) ? movementType.trim() : null;
+        String usernameFilter = StringUtils.hasText(createdByUsername) ? createdByUsername.trim() : null;
         Specification<StokHareketi> spec = StokHareketiSpecifications.withGraphAndFilters(
                 startDate,
                 endDate,
                 movementTypeFilter,
                 warehouseId,
-                productId
+                productId,
+                usernameFilter
         );
         return stokHareketiRepository
                 .findAll(spec, Sort.by(Sort.Direction.DESC, "tarih"))
@@ -94,6 +110,44 @@ public class StockMovementService {
         StokHareketi entity = stokHareketiRepository.findById(saved.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + saved.getId()));
         return toResponse(entity);
+    }
+
+    /**
+     * Sayım düzeltmesi: ürünün mevcut stok miktarını doğrudan fiziksel miktara set eder.
+     */
+    @Transactional
+    public StockMovementResponseDto adjustStock(StockAdjustmentRequestDto body) {
+        validateAdjustment(body);
+        urun product = urunRepository.findById(body.getProductId())
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + body.getProductId()));
+
+        int oldQty = product.getMevcutStok() == null ? 0 : product.getMevcutStok();
+        int newQty = body.getActualQuantity();
+        product.setMevcutStok(newQty);
+        urunRepository.save(product);
+
+        StokHareketi hareket = new StokHareketi();
+        hareket.setTarih(new Date());
+        hareket.setHareketTipi(HareketTipi.SAYIM_DUZELTME.name());
+        // Duzeltme kaydinda miktar alanini "set edilen yeni miktar" olarak sakliyoruz.
+        hareket.setMiktar(newQty);
+        hareket.setUrun(product);
+        String reason = body.getReason().trim();
+        hareket.setAciklama(
+                reason + " (Sayim duzeltme: eski=" + oldQty + ", yeni=" + newQty + ")");
+        String username = resolveCurrentUsername();
+        hareket.setOlusturanUsername(username);
+        if (username != null && !username.isBlank()) {
+            userRepository.findByUsername(username).map(User::getPersonel).ifPresent(hareket::setPersonel);
+        }
+
+        StokHareketi saved = stokHareketiRepository.save(hareket);
+        auditLogService.log(
+                "STOCK_ADJUSTMENT",
+                "Urun",
+                product.getId(),
+                "Sayim duzeltme uygulandi. Eski=" + oldQty + ", yeni=" + newQty + ", neden=" + reason);
+        return toResponse(saved);
     }
 
     private void validateCreate(StockMovementCreateRequestDto body) {
@@ -176,16 +230,50 @@ public class StockMovementService {
             dto.setCreatedByPersonnelId(p.getId());
             dto.setCreatedByPersonnelName(p.getAdSoyad());
         }
+        dto.setCreatedByUsername(entity.getOlusturanUsername());
+        if (!StringUtils.hasText(dto.getCreatedByPersonnelName())) {
+            dto.setCreatedByPersonnelName(entity.getOlusturanUsername());
+        }
         return dto;
     }
 
     private static String toApiMovementType(String stored) {
-        if ("GIRIS".equals(stored)) {
+        if (HareketTipi.GIRIS.name().equals(stored)) {
             return "IN";
         }
-        if ("CIKIS".equals(stored)) {
+        if (HareketTipi.CIKIS.name().equals(stored)) {
             return "OUT";
         }
+        if (HareketTipi.SAYIM_DUZELTME.name().equals(stored)) {
+            return "ADJUSTMENT";
+        }
         return stored;
+    }
+
+    private static void validateAdjustment(StockAdjustmentRequestDto body) {
+        if (body == null) {
+            throw new IllegalArgumentException("Sayim duzeltme istegi bos olamaz.");
+        }
+        if (body.getProductId() == null) {
+            throw new IllegalArgumentException("Urun secilmelidir.");
+        }
+        if (body.getActualQuantity() == null || body.getActualQuantity() < 0) {
+            throw new IllegalArgumentException("Gercek miktar negatif olamaz.");
+        }
+        if (!StringUtils.hasText(body.getReason())) {
+            throw new IllegalArgumentException("Sayim duzeltme aciklamasi zorunludur.");
+        }
+    }
+
+    private static String resolveCurrentUsername() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            return null;
+        }
+        Object principal = auth.getPrincipal();
+        if (principal == null || "anonymousUser".equals(principal)) {
+            return null;
+        }
+        return auth.getName().trim().toLowerCase(Locale.ROOT);
     }
 }

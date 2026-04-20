@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { endpoints } from "../api/endpoints";
-import { fetchMastersForStockPage, fetchStockMovementsForUi } from "../api/stockMovementsClient";
+import { buildMovementParams, fetchMastersForStockPage, fetchStockMovementsForUi } from "../api/stockMovementsClient";
 import { useToast } from "../context/ToastContext";
 
 const PAGE_SIZE = 10;
@@ -53,6 +53,22 @@ function formatWarehouseLabel(w) {
 function sameId(a, b) {
   if (a == null || b == null) return false;
   return Number(a) === Number(b);
+}
+
+function renderQuantityCell(row) {
+  if (row.movementType === "ADJUSTMENT") {
+    const oldQty = row.adjustmentOldQuantity;
+    const newQty = row.adjustmentNewQuantity ?? row.quantity;
+    if (oldQty != null || newQty != null) {
+      return (
+        <div className="stok-qty-change">
+          <span className="stok-qty-change__old">Eski: {oldQty != null ? nf.format(oldQty) : "—"}</span>
+          <span className="stok-qty-change__new">Güncel: {newQty != null ? nf.format(newQty) : "—"}</span>
+        </div>
+      );
+    }
+  }
+  return row.quantity ?? "—";
 }
 
 function SearchableProductField({ products, valueId, onChange, disabled, placeholder, showStock }) {
@@ -156,6 +172,7 @@ export default function StokHareketleri() {
   const [movementType, setMovementType] = useState("");
   const [warehouseId, setWarehouseId] = useState("");
   const [productId, setProductId] = useState(null);
+  const [createdByUsername, setCreatedByUsername] = useState("");
   const [productFilterKey, setProductFilterKey] = useState(0);
 
   const [products, setProducts] = useState([]);
@@ -202,7 +219,7 @@ export default function StokHareketleri() {
       setProducts(masters.products);
       setWarehouses(masters.warehouses);
       setPersonnel(masters.personnel || []);
-      const filter = { startDate, endDate, movementType, warehouseId, productId };
+      const filter = { startDate, endDate, movementType, warehouseId, productId, createdByUsername };
       const data = await fetchStockMovementsForUi(axiosClient, filter, masters);
       setRows(data);
       setPage(1);
@@ -214,7 +231,7 @@ export default function StokHareketleri() {
     } finally {
       setLoading(false);
     }
-  }, [startDate, endDate, movementType, warehouseId, productId, showToast]);
+  }, [startDate, endDate, movementType, warehouseId, productId, createdByUsername, showToast]);
 
   useEffect(() => {
     refresh();
@@ -237,7 +254,28 @@ export default function StokHareketleri() {
     setMovementType("");
     setWarehouseId("");
     setProductId(null);
+    setCreatedByUsername("");
     setProductFilterKey((k) => k + 1);
+  }
+
+  async function downloadReport(type) {
+    try {
+      const params = buildMovementParams({ startDate, endDate, movementType, warehouseId, productId, createdByUsername });
+      const url = type === "excel" ? endpoints.reportsExcel : endpoints.reportsPdf;
+      const ext = type === "excel" ? "xlsx" : "pdf";
+      const { data } = await axiosClient.get(url, { params, responseType: "blob" });
+      const blobUrl = window.URL.createObjectURL(new Blob([data]));
+      const link = document.createElement("a");
+      link.href = blobUrl;
+      link.download = `stok_raporu_${new Date().toISOString().slice(0, 10)}.${ext}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+      showToast(`${type.toUpperCase()} raporu indirildi.`, "success");
+    } catch (err) {
+      showToast(apiMessage(err, "Rapor indirilemedi."), "error");
+    }
   }
 
   function resetManualForm() {
@@ -444,6 +482,9 @@ export default function StokHareketleri() {
               <option value="">Tümü</option>
               <option value="IN">Giriş (IN)</option>
               <option value="OUT">Çıkış (OUT)</option>
+              <option value="ADJUSTMENT">Sayım Düzeltme</option>
+              <option value="TRANSFER">Transfer</option>
+              <option value="DUZELTME">Düzeltme</option>
             </select>
           </label>
           <label className="field">
@@ -469,6 +510,15 @@ export default function StokHareketleri() {
               showStock
             />
           </label>
+          <label className="field">
+            <span>İşlemi yapan kullanıcı</span>
+            <input
+              type="text"
+              value={createdByUsername}
+              onChange={(e) => setCreatedByUsername(e.target.value)}
+              placeholder="or. admin"
+            />
+          </label>
         </div>
         <div className="stok-filters__actions">
           <button type="button" className="btn btn--ghost" onClick={resetFilters}>
@@ -487,6 +537,14 @@ export default function StokHareketleri() {
       )}
 
       <div className="card card--table">
+        <div className="stok-report-actions">
+          <button type="button" className="btn btn--ghost btn--mini" onClick={() => downloadReport("excel")} title="Excel indir">
+            XLSX
+          </button>
+          <button type="button" className="btn btn--ghost btn--mini" onClick={() => downloadReport("pdf")} title="PDF indir">
+            PDF
+          </button>
+        </div>
         {loading ? (
           <div className="state">Yükleniyor…</div>
         ) : (
@@ -524,11 +582,19 @@ export default function StokHareketleri() {
                         </div>
                       </td>
                       <td>
-                        <span className={`mv-badge mv-badge--${r.movementType === "OUT" ? "out" : "in"}`}>
-                          {r.movementType === "OUT" ? "ÇIKIŞ" : "GİRİŞ"}
+                        <span
+                          className={`mv-badge mv-badge--${
+                            r.movementType === "OUT" ? "out" : r.movementType === "ADJUSTMENT" ? "adj" : "in"
+                          }`}
+                        >
+                          {r.movementType === "OUT"
+                            ? "ÇIKIŞ"
+                            : r.movementType === "ADJUSTMENT"
+                              ? "SAYIM DÜZELTME"
+                              : "GİRİŞ"}
                         </span>
                       </td>
-                      <td>{r.quantity ?? "—"}</td>
+                      <td>{renderQuantityCell(r)}</td>
                       <td>{r.sourceWarehouseName || "—"}</td>
                       <td>{r.targetWarehouseName || "—"}</td>
                       <td>{r.createdByPersonnelName || "—"}</td>

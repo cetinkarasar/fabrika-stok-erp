@@ -21,7 +21,11 @@ export const endpoints = {
   depoUrunStoku: (depoId, urunId) => `/depolar/${depoId}/urun-stoklari/${urunId}`,
   sorumlular: "/sorumlular",
   stockMovements: "/stock-movements",
+  stockMovementAdjustment: "/stock-movements/adjustment",
   stokhareketleri: "/stokhareketleri",
   products: "/products",
   warehouses: "/warehouses",
+  reportsMovements: "/api/reports/movements",
+  reportsExcel: "/api/reports/export/excel",
+  reportsPdf: "/api/reports/export/pdf",
 };

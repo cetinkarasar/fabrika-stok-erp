@@ -610,6 +610,19 @@ body {
   color: var(--text);
 }
 
+.btn--mini {
+  padding: 6px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+.stok-report-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 10px 12px 0;
+}
+
 .state {
   padding: 24px;
   text-align: center;
@@ -695,6 +708,16 @@ body {
   font: inherit;
   color: var(--text);
   background: #fff;
+}
+
+.field textarea {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  resize: vertical;
 }
 
 .field select:disabled {
@@ -956,6 +979,24 @@ body {
   color: var(--text);
 }
 
+.stok-qty-change {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 110px;
+}
+
+.stok-qty-change__old {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.stok-qty-change__new {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+}
+
 .mv-badge {
   display: inline-flex;
   align-items: center;
@@ -976,6 +1017,12 @@ body {
   background: #fee2e2;
   color: #991b1b;
   border: 1px solid #fecaca;
+}
+
+.mv-badge--adj {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
 }
 
 .search-dd {

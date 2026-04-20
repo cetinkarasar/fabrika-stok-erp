@@ -8,12 +8,23 @@ import { endpoints } from "./endpoints";
 function movementRowType(hareketTipi) {
   const h = (hareketTipi || "").trim().toUpperCase();
   if (h === "CIKIS" || h === "ÇIKIŞ" || h === "OUT") return "OUT";
+  if (h === "SAYIM_DUZELTME" || h === "SAYIM DÜZELTME" || h === "DUZELTME" || h === "DÜZELTME") return "ADJUSTMENT";
   return "IN";
 }
 
 function sameId(a, b) {
   if (a == null || b == null) return false;
   return Number(a) === Number(b);
+}
+
+function extractAdjustmentQuantities(description) {
+  const text = String(description || "");
+  const m = text.match(/eski\s*=\s*(-?\d+)\s*,\s*yeni\s*=\s*(-?\d+)/i);
+  if (!m) return { oldQuantity: null, newQuantity: null };
+  return {
+    oldQuantity: Number(m[1]),
+    newQuantity: Number(m[2]),
+  };
 }
 
 function mapLegacyMovement(r, products, warehouses) {
@@ -26,6 +37,7 @@ function mapLegacyMovement(r, products, warehouses) {
     const d = new Date(r.tarih);
     if (!Number.isNaN(d.getTime())) movementAt = d.toISOString();
   }
+  const adjustment = extractAdjustmentQuantities(r.aciklama);
   return {
     id: r.id,
     movementAt,
@@ -34,11 +46,14 @@ function mapLegacyMovement(r, products, warehouses) {
     productName: pMeta?.name ?? null,
     movementType: mov,
     quantity: r.miktar,
-    sourceWarehouseName: mov === "IN" ? "External" : depoAdi,
-    targetWarehouseName: mov === "IN" ? depoAdi : "External",
+    sourceWarehouseName: mov === "IN" ? "External" : mov === "ADJUSTMENT" ? "-" : depoAdi,
+    targetWarehouseName: mov === "IN" ? depoAdi : mov === "ADJUSTMENT" ? "-" : "External",
     createdByPersonnelId: r.personelId ?? null,
-    createdByPersonnelName: r.personelAdSoyad ?? null,
+    createdByPersonnelName: r.personelAdSoyad ?? r.olusturanUsername ?? null,
+    createdByUsername: r.olusturanUsername ?? null,
     description: r.aciklama ?? null,
+    adjustmentOldQuantity: adjustment.oldQuantity,
+    adjustmentNewQuantity: adjustment.newQuantity,
   };
 }
 
@@ -46,6 +61,10 @@ function filterClientLegacy(raw, filter) {
   return raw.filter((r) => {
     if (filter.warehouseId && !sameId(r.depoId, filter.warehouseId)) return false;
     if (filter.productId != null && !sameId(r.urunId, filter.productId)) return false;
+    if (filter.createdByUsername) {
+      const actor = (r.olusturanUsername || "").toLowerCase();
+      if (actor !== String(filter.createdByUsername).toLowerCase()) return false;
+    }
     if (filter.movementType) {
       if (movementRowType(r.hareketTipi) !== filter.movementType) return false;
     }
@@ -124,38 +143,58 @@ export async function fetchMastersForStockPage(axios) {
 }
 
 function enrichMovementRowFromCatalog(row, products) {
-  if (!row || !Array.isArray(products) || products.length === 0) return row;
+  if (!row) return row;
+  const adjustment = extractAdjustmentQuantities(row.description);
+  const baseRow = {
+    ...row,
+    adjustmentOldQuantity: row.adjustmentOldQuantity ?? adjustment.oldQuantity,
+    adjustmentNewQuantity: row.adjustmentNewQuantity ?? adjustment.newQuantity,
+  };
+  if (!Array.isArray(products) || products.length === 0) return baseRow;
   const pid = row.productId;
   const needsName = row.productName == null || String(row.productName).trim() === "";
   const needsBc = row.productBarcode == null || String(row.productBarcode).trim() === "";
-  if (pid == null || (!needsName && !needsBc)) return row;
+  if (pid == null || (!needsName && !needsBc)) return baseRow;
   const pMeta = products.find((p) => sameId(p.id, pid));
-  if (!pMeta) return row;
+  if (!pMeta) return baseRow;
   return {
-    ...row,
-    productName: needsName ? pMeta.name ?? row.productName : row.productName,
-    productBarcode: needsBc ? pMeta.barcode ?? row.productBarcode : row.productBarcode,
+    ...baseRow,
+    productName: needsName ? pMeta.name ?? baseRow.productName : baseRow.productName,
+    productBarcode: needsBc ? pMeta.barcode ?? baseRow.productBarcode : baseRow.productBarcode,
   };
 }
 
-export async function fetchStockMovementsForUi(axios, filter, masters) {
+export function buildMovementParams(filter) {
   const params = {};
   if (filter.startDate) params.startDate = filter.startDate;
   if (filter.endDate) params.endDate = filter.endDate;
   if (filter.movementType) params.movementType = filter.movementType;
   if (filter.warehouseId) params.warehouseId = Number(filter.warehouseId);
   if (filter.productId != null) params.productId = filter.productId;
+  if (filter.createdByUsername) params.createdByUsername = String(filter.createdByUsername).trim();
+  return params;
+}
+
+export async function fetchStockMovementsForUi(axios, filter, masters) {
+  const params = buildMovementParams(filter);
 
   try {
-    const { data } = await axios.get(endpoints.stockMovements, { params });
+    const { data } = await axios.get(endpoints.reportsMovements, { params });
     const rows = Array.isArray(data) ? data : [];
     return rows.map((r) => enrichMovementRowFromCatalog(r, masters.products));
   } catch (e) {
     if (e.response?.status !== 404) throw e;
-    const { data } = await axios.get(endpoints.stokhareketleri);
-    const raw = Array.isArray(data) ? data : [];
-    const filtered = filterClientLegacy(raw, filter);
-    const mapped = filtered.map((r) => mapLegacyMovement(r, masters.products, masters.warehouses));
-    return sortByMovementAtDesc(mapped);
+    try {
+      const { data } = await axios.get(endpoints.stockMovements, { params });
+      const rows = Array.isArray(data) ? data : [];
+      return rows.map((r) => enrichMovementRowFromCatalog(r, masters.products));
+    } catch (e2) {
+      if (e2.response?.status !== 404) throw e2;
+      const { data } = await axios.get(endpoints.stokhareketleri);
+      const raw = Array.isArray(data) ? data : [];
+      const filtered = filterClientLegacy(raw, filter);
+      const mapped = filtered.map((r) => mapLegacyMovement(r, masters.products, masters.warehouses));
+      return sortByMovementAtDesc(mapped);
+    }
   }
 }

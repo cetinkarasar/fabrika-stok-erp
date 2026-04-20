@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
@@ -19,12 +20,10 @@ public final class StokHareketiSpecifications {
             LocalDate endDate,
             String movementType,
             Long warehouseId,
-            Long productId
+            Long productId,
+            String createdByUsername
     ) {
         return (root, query, cb) -> {
-            // Join fetch kullanilmiyor: filtre + sort ile bazi Hibernate surumlerinde cift join/alias
-            // sorunlari olabiliyor. Okuma @Transactional(readOnly) altinda lazy yukleme ile guvenli.
-
             List<Predicate> predicates = new ArrayList<>();
 
             if (startDate != null) {
@@ -44,21 +43,28 @@ public final class StokHareketiSpecifications {
             if (productId != null) {
                 predicates.add(cb.equal(root.get("urun").get("id"), productId));
             }
-
-            if (predicates.isEmpty()) {
-                return cb.conjunction();
+            if (StringUtils.hasText(createdByUsername)) {
+                predicates.add(cb.equal(cb.lower(root.get("olusturanUsername")), createdByUsername.trim().toLowerCase(Locale.ROOT)));
             }
-            return cb.and(predicates.toArray(Predicate[]::new));
+
+            return predicates.isEmpty() ? cb.conjunction() : cb.and(predicates.toArray(Predicate[]::new));
         };
     }
 
     private static String normalizeMovementTypeForDb(String movementType) {
-        String v = movementType.toUpperCase();
-        if ("IN".equals(v) || "GIRIS".equals(v) || "GİRİS".equals(v)) {
+        String v = movementType.trim().toUpperCase(Locale.ROOT);
+        if ("IN".equals(v) || "GIRIS".equals(v) || "GİRİŞ".equals(v) || "GİRİS".equals(v)) {
             return "GIRIS";
         }
-        if ("OUT".equals(v) || "CIKIS".equals(v) || "ÇIKIŞ".equals(v)) {
+        if ("OUT".equals(v) || "CIKIS".equals(v) || "ÇIKIŞ".equals(v) || "ÇIKIS".equals(v)) {
             return "CIKIS";
+        }
+        if ("ADJUSTMENT".equals(v) || "SAYIM_DUZELTME".equals(v) || "SAYIM DÜZELTME".equals(v)
+                || "SAYIM_DÜZELTME".equals(v) || "DUZELTME".equals(v) || "DÜZELTME".equals(v)) {
+            return "SAYIM_DUZELTME";
+        }
+        if ("TRANSFER".equals(v) || "DUZELTME".equals(v) || "DÜZELTME".equals(v)) {
+            return v.replace('Ü', 'U');
         }
         throw new IllegalArgumentException("Gecersiz movement type: " + movementType);
     }

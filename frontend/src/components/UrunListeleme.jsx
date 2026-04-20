@@ -3,6 +3,7 @@ import axiosClient from "../api/axiosClient";
 import { API_BASE_URL, endpoints } from "../api/endpoints";
 import { useToast } from "../context/ToastContext";
 import { idToBarkodDisplay, isDusukStok } from "../util/urunDisplay";
+import StockAdjustmentModal from "./StockAdjustmentModal";
 import UrunFormModal from "./UrunFormModal";
 
 const PAGE_SIZE = 8;
@@ -41,6 +42,15 @@ function IconTrash() {
   );
 }
 
+function IconCountAdjust() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M4 6h16M4 12h10M4 18h7" />
+      <path d="M17 10v8M13 14h8" />
+    </svg>
+  );
+}
+
 function compare(a, b, key, dir) {
   const mul = dir === "asc" ? 1 : -1;
   let va = a[key];
@@ -65,6 +75,7 @@ export default function UrunListeleme() {
   const [sort, setSort] = useState({ key: "id", dir: "asc" });
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState({ open: false, mode: "create", row: null });
+  const [adjustModal, setAdjustModal] = useState({ open: false, row: null });
 
   const load = useCallback(async () => {
     try {
@@ -146,6 +157,21 @@ export default function UrunListeleme() {
       await load();
     } catch (err) {
       showToast(err?.response?.data?.message || err?.message || "Kayıt başarısız.", "error");
+    }
+  }
+
+  async function handleStockAdjustmentSubmit({ productId, actualQuantity, reason }) {
+    try {
+      await axiosClient.post(endpoints.stockMovementAdjustment, {
+        productId,
+        actualQuantity,
+        reason,
+      });
+      showToast("Sayim duzeltmesi kaydedildi.", "success");
+      setAdjustModal({ open: false, row: null });
+      await load();
+    } catch (err) {
+      showToast(err?.response?.data?.message || err?.message || "Sayim duzeltmesi kaydedilemedi.", "error");
     }
   }
 
@@ -260,6 +286,15 @@ export default function UrunListeleme() {
                             <IconTrash />
                             <span className="icon-btn__label">Sil</span>
                           </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--edit"
+                            title="Sayim yap"
+                            onClick={() => setAdjustModal({ open: true, row })}
+                          >
+                            <IconCountAdjust />
+                            <span className="icon-btn__label">Sayim Yap</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -309,6 +344,12 @@ export default function UrunListeleme() {
         initial={modal.row}
         onClose={() => setModal({ open: false, mode: "create", row: null })}
         onSubmit={handleFormSubmit}
+      />
+      <StockAdjustmentModal
+        open={adjustModal.open}
+        row={adjustModal.row}
+        onClose={() => setAdjustModal({ open: false, row: null })}
+        onSubmit={handleStockAdjustmentSubmit}
       />
     </div>
   );

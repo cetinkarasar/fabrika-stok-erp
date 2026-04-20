@@ -20,19 +20,16 @@ public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    // Bulunamayan kaynak hatalarını HTTP 404 ve mesaj gövdesiyle döner.
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNotFound(ResourceNotFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    // Geçersiz argüman (iş kuralı / doğrulama) hatalarını HTTP 400 ile döner.
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleBadRequest(IllegalArgumentException ex) {
         return buildResponse(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
-    // Bean doğrulama (@Valid) alan hatalarını HTTP 400 ve ilk alan mesajıyla döner.
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().isEmpty()
@@ -41,41 +38,41 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, message);
     }
 
-    // Statik dosya veya URL bulunamadiginda (yanlis Swagger yolu vb.); genel Exception'a dusup 500 donmesin.
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<Map<String, Object>> handleNoResource(NoResourceFoundException ex) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
-    // JSON govde okunamadiginda (tip uyumsuzlugu, eksik alan).
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> handleUnreadable(HttpMessageNotReadableException ex) {
         log.debug("Gecersiz istek govdesi: {}", ex.getMessage());
         return buildResponse(HttpStatus.BAD_REQUEST, "Istek govdesi gecersiz veya beklenen formatta degil.");
     }
 
-    // Unique / FK / not-null ihlali (ornegin cift depo-urun satiri denemesi).
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
         log.warn("Veri tabani kisiti: {}", ex.getMostSpecificCause().getMessage());
         return buildResponse(HttpStatus.CONFLICT, "Veri tabani kisiti: kayit zaten var veya bagli kayit koparilamaz.");
     }
 
-    // Login / kimlik dogrulama (yanlis sifre, kullanici yok vb.) — onceki davranis 500 "Beklenmeyen hata" idi.
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<Map<String, Object>> handleAuthentication(AuthenticationException ex) {
         log.warn("Kimlik dogrulama basarisiz: {}", ex.getMessage());
         return buildResponse(HttpStatus.UNAUTHORIZED, "Kullanici adi veya sifre hatali.");
     }
 
-    // Yakalanmamış tüm istisnalar için genel HTTP 500 cevabı üretir (detay sızdırmadan).
+    @ExceptionHandler(ReportGenerationException.class)
+    public ResponseEntity<Map<String, Object>> handleReportGeneration(ReportGenerationException ex) {
+        log.error("Rapor olusturma hatasi", ex);
+        return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Rapor dosyasi olusturulamadi.");
+    }
+
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, Object>> handleGeneric(Exception ex) {
         log.error("Beklenmeyen hata", ex);
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Beklenmeyen bir hata olustu.");
     }
 
-    // Ortak JSON hata gövdesini (timestamp, status, error, message) oluşturur.
     private ResponseEntity<Map<String, Object>> buildResponse(HttpStatus status, String message) {
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", Instant.now().toString());
