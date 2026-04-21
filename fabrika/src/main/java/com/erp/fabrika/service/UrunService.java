@@ -5,6 +5,7 @@ import com.erp.fabrika.entity.urun;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.UrunRepository;
 import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
@@ -48,6 +49,17 @@ public class UrunService {
                 .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + id));
     }
 
+    @Transactional
+    public String getOrCreateBarcode(Long productId) {
+        urun product = getById(productId);
+        if (StringUtils.hasText(product.getBarkod())) {
+            return product.getBarkod().trim();
+        }
+        ensureBarcode(product);
+        urunRepository.save(product);
+        return product.getBarkod();
+    }
+
     // Minimum stok tanımlı ve mevcut stok minimumun altında olan ürünleri filtreler.
     public List<urun> getDusukStokUrunleri() {
         return urunRepository.findAll().stream()
@@ -60,6 +72,7 @@ public class UrunService {
     public urun create(urun urun) {
         validateUrun(urun, false);
         normalizeStokAlanlari(urun);
+        ensureBarcode(urun);
         urun saved = urunRepository.save(urun);
         auditLogService.log("CREATE", "Urun", saved.getId(), "Urun olusturuldu: " + saved.getUrunAdi());
         return saved;
@@ -80,6 +93,11 @@ public class UrunService {
             existing.setMevcutStok(urun.getMevcutStok());
         }
         normalizeStokAlanlari(existing);
+        if (StringUtils.hasText(urun.getBarkod())) {
+            existing.setBarkod(urun.getBarkod().trim());
+        } else {
+            ensureBarcode(existing);
+        }
         urun saved = urunRepository.save(existing);
         auditLogService.log("UPDATE", "Urun", saved.getId(), "Urun guncellendi.");
         return saved;
@@ -129,5 +147,24 @@ public class UrunService {
         if (u.getMevcutStok() < 0) {
             throw new IllegalArgumentException("Mevcut stok negatif olamaz.");
         }
+    }
+
+    private void ensureBarcode(urun u) {
+        if (StringUtils.hasText(u.getBarkod())) {
+            u.setBarkod(u.getBarkod().trim());
+            return;
+        }
+        u.setBarkod(generateUnique13DigitBarcode());
+    }
+
+    private String generateUnique13DigitBarcode() {
+        for (int i = 0; i < 40; i++) {
+            long value = ThreadLocalRandom.current().nextLong(1_000_000_000_000L, 10_000_000_000_000L);
+            String candidate = Long.toString(value);
+            if (!urunRepository.existsByBarkod(candidate)) {
+                return candidate;
+            }
+        }
+        throw new IllegalStateException("Benzersiz barkod üretilemedi. Tekrar deneyin.");
     }
 }

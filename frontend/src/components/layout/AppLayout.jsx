@@ -1,6 +1,9 @@
-import React from "react";
-import { NavLink } from "react-router-dom";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { NavLink, useLocation } from "react-router-dom";
+import axiosClient from "../../api/axiosClient";
+import { endpoints } from "../../api/endpoints";
 import { useAuth } from "../../context/AuthContext";
+import { useToast } from "../../context/ToastContext";
 
 function IconHome({ active }) {
   return (
@@ -59,6 +62,15 @@ function IconLogout() {
   );
 }
 
+function IconBell() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" />
+      <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+    </svg>
+  );
+}
+
 function sidebarLinkClass({ isActive }) {
   return `app-sidebar__link${isActive ? " app-sidebar__link--active" : ""}`;
 }
@@ -74,6 +86,81 @@ function initials(name) {
 
 export default function AppLayout({ children }) {
   const { username, logout } = useAuth();
+  const { showToast } = useToast();
+  const location = useLocation();
+  const [notifications, setNotifications] = useState([]);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const notifRef = useRef(null);
+  const seenIdsRef = useRef(new Set());
+  const initializedRef = useRef(false);
+
+  const notificationCount = notifications.length;
+
+  const loadNotifications = useCallback(async () => {
+    try {
+      const { data } = await axiosClient.get(endpoints.notificationsCriticalStocks);
+      const list = Array.isArray(data) ? data : [];
+      setNotifications(list);
+      const currentIds = new Set(list.map((x) => x.id).filter(Boolean));
+      if (!initializedRef.current) {
+        currentIds.forEach((id) => seenIdsRef.current.add(id));
+        initializedRef.current = true;
+        return;
+      }
+      list.forEach((n) => {
+        if (!n?.id || seenIdsRef.current.has(n.id)) {
+          return;
+        }
+        showToast(`Kritik Stok Uyarisi! ${n.title}: ${n.message}`, "error");
+      });
+      currentIds.forEach((id) => seenIdsRef.current.add(id));
+    } catch {
+      // Bildirimler ekrani bozmasin.
+    }
+  }, [showToast]);
+
+  useEffect(() => {
+    loadNotifications();
+    const timer = window.setInterval(loadNotifications, 30000);
+    return () => window.clearInterval(timer);
+  }, [loadNotifications]);
+
+  useEffect(() => {
+    loadNotifications();
+  }, [location.pathname, loadNotifications]);
+
+  useEffect(() => {
+    function handleClickOutside(e) {
+      if (!notifRef.current?.contains(e.target)) {
+        setNotifOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const latestNotifications = useMemo(() => notifications.slice(0, 8), [notifications]);
+
+  const acknowledgeNotification = async (notificationId) => {
+    if (!notificationId) return;
+    try {
+      await axiosClient.post(endpoints.notificationsAcknowledge, { notificationId });
+      setNotifications((prev) => prev.filter((n) => n.id !== notificationId));
+      seenIdsRef.current.add(notificationId);
+    } catch {
+      showToast("Bildirim temizlenemedi.", "error");
+    }
+  };
+
+  const acknowledgeAllNotifications = async () => {
+    try {
+      await axiosClient.post(endpoints.notificationsAcknowledgeAll);
+      notifications.forEach((n) => n?.id && seenIdsRef.current.add(n.id));
+      setNotifications([]);
+    } catch {
+      showToast("Bildirimler temizlenemedi.", "error");
+    }
+  };
 
   return (
     <div className="app-shell">
@@ -141,6 +228,39 @@ export default function AppLayout({ children }) {
         <header className="app-header">
           <span className="app-header__title">FABRİKA STOK ERP</span>
           <div className="app-header__user">
+            <div className="notif" ref={notifRef}>
+              <button type="button" className="notif__btn" aria-label="Bildirimler" onClick={() => setNotifOpen((v) => !v)}>
+                <IconBell />
+                {notificationCount > 0 && <span className="notif__badge">{notificationCount}</span>}
+              </button>
+              {notifOpen && (
+                <div className="notif__menu">
+                  <div className="notif__head">
+                    <span>Kritik stok bildirimleri</span>
+                    {latestNotifications.length > 0 && (
+                      <button type="button" className="notif__clear" onClick={acknowledgeAllNotifications}>
+                        Tumunu temizle
+                      </button>
+                    )}
+                  </div>
+                  {latestNotifications.length === 0 ? (
+                    <div className="notif__empty">Bildirim yok.</div>
+                  ) : (
+                    latestNotifications.map((n) => (
+                      <div key={n.id || `${n.title}-${n.createdAt}`} className="notif__item">
+                        <div className="notif__item-title">{n.title || "Kritik Stok Uyarisi"}</div>
+                        <div className="notif__item-msg">{n.message}</div>
+                        <div className="notif__item-actions">
+                          <button type="button" className="notif__ok" onClick={() => acknowledgeNotification(n.id)}>
+                            Tamam, anladim
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+            </div>
             <span className="app-header__role">{username || "Kullanici"}</span>
             <div className="app-header__avatar" aria-hidden>
               {initials(username)}

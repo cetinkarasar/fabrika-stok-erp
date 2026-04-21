@@ -3,6 +3,9 @@ import axiosClient from "../api/axiosClient";
 import { API_BASE_URL, endpoints } from "../api/endpoints";
 import { useToast } from "../context/ToastContext";
 import { idToBarkodDisplay, isDusukStok } from "../util/urunDisplay";
+import ProductQrModal from "./ProductQrModal";
+import ProductQrScannerModal from "./ProductQrScannerModal";
+import ScannerErrorBoundary from "./ScannerErrorBoundary";
 import StockAdjustmentModal from "./StockAdjustmentModal";
 import UrunFormModal from "./UrunFormModal";
 
@@ -51,6 +54,24 @@ function IconCountAdjust() {
   );
 }
 
+function IconQr() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3z" />
+      <path d="M14 14h3v3h-3zM19 14h2v2h-2zM17 17h4v4h-4z" />
+    </svg>
+  );
+}
+
+function IconCamera() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+      <circle cx="12" cy="13" r="4" />
+    </svg>
+  );
+}
+
 function compare(a, b, key, dir) {
   const mul = dir === "asc" ? 1 : -1;
   let va = a[key];
@@ -76,6 +97,8 @@ export default function UrunListeleme() {
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState({ open: false, mode: "create", row: null });
   const [adjustModal, setAdjustModal] = useState({ open: false, row: null });
+  const [qrModal, setQrModal] = useState({ open: false, row: null });
+  const [scanModalOpen, setScanModalOpen] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -99,7 +122,7 @@ export default function UrunListeleme() {
     if (!q) return rows;
     return rows.filter((r) => {
       const ad = (r.urunAdi || "").toLowerCase();
-      const barkod = idToBarkodDisplay(r.id).toLowerCase();
+        const barkod = (r.barkod || idToBarkodDisplay(r.id)).toLowerCase();
       const idStr = String(r.id ?? "");
       return ad.includes(q) || barkod.includes(q) || idStr.includes(q);
     });
@@ -175,6 +198,17 @@ export default function UrunListeleme() {
     }
   }
 
+  function handleQrScanned(rawValue) {
+    const value = String(rawValue || "").trim();
+    if (!value) {
+      showToast("QR icerigi okunamadi.", "error");
+      return;
+    }
+    setSearch(value);
+    setScanModalOpen(false);
+    showToast("QR okundu. Urun listesi filtrelendi.", "success");
+  }
+
   const pageNumbers = useMemo(() => {
     const n = totalPages;
     if (n <= 7) return Array.from({ length: n }, (_, i) => i + 1);
@@ -204,18 +238,24 @@ export default function UrunListeleme() {
 
       <section className="card card--search">
         <div className="card__label">Search</div>
-        <div className="search-field">
-          <span className="search-field__icon">
-            <IconSearch />
-          </span>
-          <input
-            type="search"
-            className="search-field__input"
-            placeholder="Barkod veya Ürün Adı ile Ara..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            aria-label="Barkod veya ürün adı ile ara"
-          />
+        <div className="search-row">
+          <div className="search-field">
+            <span className="search-field__icon">
+              <IconSearch />
+            </span>
+            <input
+              type="search"
+              className="search-field__input"
+              placeholder="Barkod veya Ürün Adı ile Ara..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Barkod veya ürün adı ile ara"
+            />
+          </div>
+          <button type="button" className="btn btn--primary search-scan-btn" onClick={() => setScanModalOpen(true)}>
+            <IconCamera />
+            Barkod Tara
+          </button>
         </div>
       </section>
 
@@ -295,6 +335,15 @@ export default function UrunListeleme() {
                             <IconCountAdjust />
                             <span className="icon-btn__label">Sayim Yap</span>
                           </button>
+                          <button
+                            type="button"
+                            className="icon-btn icon-btn--edit"
+                            title="QR Kod"
+                            onClick={() => setQrModal({ open: true, row })}
+                          >
+                            <IconQr />
+                            <span className="icon-btn__label">QR Kod</span>
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -351,6 +400,18 @@ export default function UrunListeleme() {
         onClose={() => setAdjustModal({ open: false, row: null })}
         onSubmit={handleStockAdjustmentSubmit}
       />
+      <ProductQrModal
+        open={qrModal.open}
+        row={qrModal.row}
+        onClose={() => setQrModal({ open: false, row: null })}
+      />
+      <ScannerErrorBoundary onClose={() => setScanModalOpen(false)}>
+        <ProductQrScannerModal
+          open={scanModalOpen}
+          onClose={() => setScanModalOpen(false)}
+          onScan={handleQrScanned}
+        />
+      </ScannerErrorBoundary>
     </div>
   );
 }

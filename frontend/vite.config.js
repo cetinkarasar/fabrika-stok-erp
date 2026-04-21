@@ -20,6 +20,8 @@ export default defineConfig(({ mode }) => {
   };
 
   return {
+    appType: "spa",
+    base: "/",
     plugins: [react()],
     server: {
       port: 5453,
@@ -29,6 +31,8 @@ export default defineConfig(({ mode }) => {
     },
     preview: {
       port: 5453,
+      strictPort: true,
+      host: true,
       proxy,
     },
   };

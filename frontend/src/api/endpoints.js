@@ -13,7 +13,11 @@ export const API_BASE_URL =
 
 export const endpoints = {
   dashboardSummary: "/api/dashboard/summary",
+  notificationsCriticalStocks: "/api/notifications/critical-stocks",
+  notificationsAcknowledge: "/api/notifications/critical-stocks/acknowledge",
+  notificationsAcknowledgeAll: "/api/notifications/critical-stocks/acknowledge-all",
   urunler: "/urunler",
+  urunQrCode: (id) => `/api/urunler/${id}/qrcode`,
   urunlerDusukStok: "/urunler/dusuk-stok",
   urun: (id) => `/urunler/${id}`,
   depolar: "/depolar",

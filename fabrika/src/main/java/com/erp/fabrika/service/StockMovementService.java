@@ -11,6 +11,7 @@ import com.erp.fabrika.entity.Personel;
 import com.erp.fabrika.entity.StokHareketi;
 import com.erp.fabrika.entity.User;
 import com.erp.fabrika.entity.urun;
+import com.erp.fabrika.event.CriticalStockDetectedEvent;
 import com.erp.fabrika.exception.ResourceNotFoundException;
 import com.erp.fabrika.repository.DepoRepository;
 import com.erp.fabrika.repository.DepoUrunStokRepository;
@@ -19,6 +20,7 @@ import com.erp.fabrika.repository.StokHareketiSpecifications;
 import com.erp.fabrika.repository.UrunRepository;
 import com.erp.fabrika.repository.UserRepository;
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Date;
 import java.util.List;
@@ -27,6 +29,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -43,6 +46,7 @@ public class StockMovementService {
     private final UrunRepository urunRepository;
     private final UserRepository userRepository;
     private final AuditLogService auditLogService;
+    private final ApplicationEventPublisher eventPublisher;
 
     public StockMovementService(
             StokHareketiRepository stokHareketiRepository,
@@ -51,7 +55,8 @@ public class StockMovementService {
             DepoUrunStokRepository depoUrunStokRepository,
             UrunRepository urunRepository,
             UserRepository userRepository,
-            AuditLogService auditLogService
+            AuditLogService auditLogService,
+            ApplicationEventPublisher eventPublisher
     ) {
         this.stokHareketiRepository = stokHareketiRepository;
         this.stokHareketiService = stokHareketiService;
@@ -60,6 +65,7 @@ public class StockMovementService {
         this.urunRepository = urunRepository;
         this.userRepository = userRepository;
         this.auditLogService = auditLogService;
+        this.eventPublisher = eventPublisher;
     }
 
     @Transactional(readOnly = true)
@@ -109,6 +115,7 @@ public class StockMovementService {
         StokHareketiResponseDto saved = stokHareketiService.create(internal);
         StokHareketi entity = stokHareketiRepository.findById(saved.getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Stok hareketi bulunamadi. id=" + saved.getId()));
+        publishCriticalStockEventIfNeeded(body.getProductId(), body.getWarehouseId(), resolveCurrentUsername());
         return toResponse(entity);
     }
 
@@ -147,6 +154,7 @@ public class StockMovementService {
                 "Urun",
                 product.getId(),
                 "Sayim duzeltme uygulandi. Eski=" + oldQty + ", yeni=" + newQty + ", neden=" + reason);
+        publishCriticalStockEventIfNeeded(product.getId(), null, username);
         return toResponse(saved);
     }
 
@@ -275,5 +283,31 @@ public class StockMovementService {
             return null;
         }
         return auth.getName().trim().toLowerCase(Locale.ROOT);
+    }
+
+    private void publishCriticalStockEventIfNeeded(Long productId, Long warehouseId, String triggeredBy) {
+        urun product = urunRepository.findById(productId).orElse(null);
+        if (product == null || product.getMinimumStok() == null) {
+            return;
+        }
+        int minimum = product.getMinimumStok();
+        int current;
+        if (warehouseId != null) {
+            current = depoUrunStokRepository.findByDepoIdAndUrunId(warehouseId, productId)
+                    .map(dus -> dus.getMiktar() == null ? 0 : dus.getMiktar())
+                    .orElse(0);
+        } else {
+            current = product.getMevcutStok() == null ? 0 : product.getMevcutStok();
+        }
+        if (current >= minimum) {
+            return;
+        }
+        eventPublisher.publishEvent(new CriticalStockDetectedEvent(
+                productId,
+                warehouseId,
+                current,
+                minimum,
+                triggeredBy,
+                Instant.now()));
     }
 }

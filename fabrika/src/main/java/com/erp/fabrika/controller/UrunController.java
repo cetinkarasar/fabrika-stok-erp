@@ -1,8 +1,11 @@
 package com.erp.fabrika.controller;
 
 import com.erp.fabrika.entity.urun;
+import com.erp.fabrika.service.QRCodeService;
 import com.erp.fabrika.service.UrunService;
 import java.util.List;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -18,10 +21,12 @@ import org.springframework.web.bind.annotation.RestController;
 public class UrunController {
 
     private final UrunService urunService;
+    private final QRCodeService qrCodeService;
 
     // Ürün işlemlerini UrunService ile yönlendirir.
-    public UrunController(UrunService urunService) {
+    public UrunController(UrunService urunService, QRCodeService qrCodeService) {
         this.urunService = urunService;
+        this.qrCodeService = qrCodeService;
     }
 
     // HTTP GET: tüm ürünleri listeler.
@@ -46,6 +51,16 @@ public class UrunController {
     @GetMapping("/{id}")
     public ResponseEntity<urun> getById(@PathVariable Long id) {
         return ResponseEntity.ok(urunService.getById(id));
+    }
+
+    @GetMapping(value = "/{id}/qrcode", produces = MediaType.IMAGE_PNG_VALUE)
+    public ResponseEntity<byte[]> getProductQrCode(@PathVariable Long id) {
+        String barcode = urunService.getOrCreateBarcode(id);
+        byte[] png = qrCodeService.generatePng(barcode, 250, 250);
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CACHE_CONTROL, "no-store")
+                .contentType(MediaType.IMAGE_PNG)
+                .body(png);
     }
 
     // HTTP PUT: ürünü günceller.

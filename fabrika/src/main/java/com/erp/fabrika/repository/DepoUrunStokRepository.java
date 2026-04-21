@@ -17,6 +17,8 @@ public interface DepoUrunStokRepository extends JpaRepository<DepoUrunStok, Long
     // Bir depodaki tüm ürün stok satırlarını ürün id sırasına göre listeler.
     List<DepoUrunStok> findByDepo_IdOrderByUrun_Id(Long depoId);
 
+    List<DepoUrunStok> findByDepo_IdIn(List<Long> depoIds);
+
     // Depoya bağlı depo-ürün stok satırı sayısını döner (silme öncesi kontrol için).
     long countByDepo_Id(Long depoId);
 

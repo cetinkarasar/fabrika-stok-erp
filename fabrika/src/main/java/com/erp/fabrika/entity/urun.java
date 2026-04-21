@@ -12,6 +12,7 @@ public class urun {
     private Long id;
 
     private String urunAdi;
+    @Column(unique = true, length = 64)
     private String barkod;
     private String kategori;
     private String birim;

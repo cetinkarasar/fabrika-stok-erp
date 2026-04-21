@@ -8,6 +8,8 @@ import org.springframework.data.jpa.repository.Query;
 // Urun tablosu için Spring Data JPA CRUD yetenekleri sağlar.
 public interface UrunRepository extends JpaRepository<urun, Long> {
 
+    boolean existsByBarkod(String barkod);
+
     @Query(
             "SELECT COUNT(u) FROM urun u WHERE u.mevcutStok IS NOT NULL AND u.minimumStok IS NOT NULL "
                     + "AND u.mevcutStok < u.minimumStok")
