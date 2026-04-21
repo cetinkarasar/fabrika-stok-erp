@@ -180,6 +180,9 @@ export default function DepoListeleme() {
       <div className="urun-page__head">
         <h1 className="urun-page__title">Depo yönetimi</h1>
         <div className="urun-page__head-actions">
+          <Link to="/depolar-arasi-transfer" className="btn btn--ghost">
+            Depolar Arası Transfer
+          </Link>
           <Link to="/stok-hareketleri" className="btn btn--ghost">
             Stok giriş / çıkış
           </Link>

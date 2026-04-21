@@ -26,6 +26,7 @@ export const endpoints = {
   sorumlular: "/sorumlular",
   stockMovements: "/stock-movements",
   stockMovementAdjustment: "/stock-movements/adjustment",
+  warehouseTransfers: "/warehouse-transfers",
   stokhareketleri: "/stokhareketleri",
   products: "/products",
   warehouses: "/warehouses",

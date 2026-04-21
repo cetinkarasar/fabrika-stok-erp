@@ -38,8 +38,8 @@ public class StokHareketi {
     private String olusturanUsername;
 
     /** Onay bekleyen hareketler (gelecekte onay akisi ile guncellenir). */
-    @Column(name = "onay_bekleniyor", nullable = false)
-    private boolean onayBekleniyor = false;
+    @Column(name = "onay_bekleniyor")
+    private Boolean onayBekleniyor = Boolean.FALSE;
 
     public Long getId() {
         return id;
@@ -122,10 +122,14 @@ public class StokHareketi {
     }
 
     public boolean isOnayBekleniyor() {
-        return onayBekleniyor;
+        return Boolean.TRUE.equals(onayBekleniyor);
     }
 
     public void setOnayBekleniyor(boolean onayBekleniyor) {
         this.onayBekleniyor = onayBekleniyor;
+    }
+
+    public Boolean getOnayBekleniyorRaw() {
+        return onayBekleniyor;
     }
 }

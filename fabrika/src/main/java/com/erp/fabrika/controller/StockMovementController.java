@@ -3,6 +3,7 @@ package com.erp.fabrika.controller;
 import com.erp.fabrika.dto.StockMovementCreateRequestDto;
 import com.erp.fabrika.dto.StockMovementResponseDto;
 import com.erp.fabrika.dto.StockAdjustmentRequestDto;
+import com.erp.fabrika.dto.TransferRequestDto;
 import com.erp.fabrika.service.StockMovementService;
 import java.time.LocalDate;
 import java.util.List;
@@ -40,5 +41,10 @@ public class StockMovementController {
     @PostMapping("/stock-movements/adjustment")
     public StockMovementResponseDto adjustStock(@RequestBody StockAdjustmentRequestDto body) {
         return stockMovementService.adjustStock(body);
+    }
+
+    @PostMapping("/warehouse-transfers")
+    public List<StockMovementResponseDto> transferStock(@RequestBody TransferRequestDto body) {
+        return stockMovementService.transferStock(body);
     }
 }

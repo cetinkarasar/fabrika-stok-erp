@@ -5,7 +5,9 @@ import com.erp.fabrika.dto.StokHareketiRequestDto;
 import com.erp.fabrika.dto.StokHareketiResponseDto;
 import com.erp.fabrika.dto.StockMovementCreateRequestDto;
 import com.erp.fabrika.dto.StockMovementResponseDto;
+import com.erp.fabrika.dto.TransferRequestDto;
 import com.erp.fabrika.entity.Depo;
+import com.erp.fabrika.entity.DepoUrunStok;
 import com.erp.fabrika.entity.HareketTipi;
 import com.erp.fabrika.entity.Personel;
 import com.erp.fabrika.entity.StokHareketi;
@@ -24,6 +26,7 @@ import java.time.Instant;
 import java.util.Locale;
 import java.util.Date;
 import java.util.List;
+import java.util.ArrayList;
 import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -158,6 +161,85 @@ public class StockMovementService {
         return toResponse(saved);
     }
 
+    @Transactional
+    public List<StockMovementResponseDto> transferStock(TransferRequestDto request) {
+        validateTransferRequest(request);
+        Long sourceId = request.getSourceWarehouseId();
+        Long targetId = request.getTargetWarehouseId();
+        Long productId = request.getProductId();
+        int qty = request.getQuantity();
+
+        // Deterministic lock ordering prevents deadlocks in concurrent opposite transfers.
+        Long firstWarehouseId = Math.min(sourceId, targetId);
+        Long secondWarehouseId = Math.max(sourceId, targetId);
+        lockWarehouse(firstWarehouseId);
+        lockWarehouse(secondWarehouseId);
+
+        urun product = urunRepository.findById(productId)
+                .orElseThrow(() -> new ResourceNotFoundException("Urun bulunamadi. id=" + productId));
+        Depo source = depoRepository.findById(sourceId)
+                .orElseThrow(() -> new ResourceNotFoundException("Kaynak depo bulunamadi. id=" + sourceId));
+        Depo target = depoRepository.findById(targetId)
+                .orElseThrow(() -> new ResourceNotFoundException("Hedef depo bulunamadi. id=" + targetId));
+
+        DepoUrunStok sourceStock = depoUrunStokRepository.findByDepoIdAndUrunIdForUpdate(sourceId, productId)
+                .orElseThrow(() -> new IllegalArgumentException("Kaynak depoda bu urun icin yeterli stok yok. Mevcut: 0, istenen: " + qty));
+        int sourceQty = sourceStock.getMiktar() == null ? 0 : sourceStock.getMiktar();
+        if (sourceQty < qty) {
+            throw new IllegalArgumentException(
+                    "Kaynak depoda yeterli stok yok. Mevcut: " + sourceQty + ", istenen: " + qty);
+        }
+
+        DepoUrunStok targetStock = depoUrunStokRepository.findByDepoIdAndUrunIdForUpdate(targetId, productId)
+                .orElseGet(() -> {
+                    DepoUrunStok yeni = new DepoUrunStok();
+                    yeni.setDepo(target);
+                    yeni.setUrun(product);
+                    yeni.setMiktar(0);
+                    return yeni;
+                });
+
+        sourceStock.setMiktar(sourceQty - qty);
+        int targetQty = targetStock.getMiktar() == null ? 0 : targetStock.getMiktar();
+        targetStock.setMiktar(targetQty + qty);
+        depoUrunStokRepository.save(sourceStock);
+        depoUrunStokRepository.save(targetStock);
+
+        String note = StringUtils.hasText(request.getDescription()) ? request.getDescription().trim() : null;
+        String username = resolveCurrentUsername();
+        User user = username == null || username.isBlank()
+                ? null
+                : userRepository.findByUsername(username).orElse(null);
+        Personel personel = user == null ? null : user.getPersonel();
+
+        StokHareketi out = new StokHareketi();
+        out.setTarih(new Date());
+        out.setUrun(product);
+        out.setDepo(source);
+        out.setMiktar(qty);
+        out.setHareketTipi(HareketTipi.CIKIS.name());
+        out.setAciklama(note);
+        out.setOlusturanUsername(username);
+        out.setPersonel(personel);
+
+        StokHareketi in = new StokHareketi();
+        in.setTarih(new Date());
+        in.setUrun(product);
+        in.setDepo(target);
+        in.setMiktar(qty);
+        in.setHareketTipi(HareketTipi.GIRIS.name());
+        in.setAciklama(note);
+        in.setOlusturanUsername(username);
+        in.setPersonel(personel);
+
+        List<StokHareketi> saved = stokHareketiRepository.saveAll(List.of(out, in));
+        List<StockMovementResponseDto> response = new ArrayList<>();
+        for (StokHareketi item : saved) {
+            response.add(toResponse(item));
+        }
+        return response;
+    }
+
     private void validateCreate(StockMovementCreateRequestDto body) {
         if (body == null) {
             throw new IllegalArgumentException("Istek govdesi bos olamaz.");
@@ -271,6 +353,32 @@ public class StockMovementService {
         if (!StringUtils.hasText(body.getReason())) {
             throw new IllegalArgumentException("Sayim duzeltme aciklamasi zorunludur.");
         }
+    }
+
+    private void validateTransferRequest(TransferRequestDto body) {
+        if (body == null) {
+            throw new IllegalArgumentException("Transfer istegi bos olamaz.");
+        }
+        if (body.getProductId() == null) {
+            throw new IllegalArgumentException("Urun secilmelidir.");
+        }
+        if (body.getSourceWarehouseId() == null) {
+            throw new IllegalArgumentException("Kaynak depo secilmelidir.");
+        }
+        if (body.getTargetWarehouseId() == null) {
+            throw new IllegalArgumentException("Hedef depo secilmelidir.");
+        }
+        if (body.getSourceWarehouseId().equals(body.getTargetWarehouseId())) {
+            throw new IllegalArgumentException("Kaynak ve hedef depo farkli olmalidir.");
+        }
+        if (body.getQuantity() == null || body.getQuantity() <= 0) {
+            throw new IllegalArgumentException("Miktar sifirdan buyuk olmalidir.");
+        }
+    }
+
+    private Depo lockWarehouse(Long warehouseId) {
+        return depoRepository.findByIdForUpdate(warehouseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Depo bulunamadi. id=" + warehouseId));
     }
 
     private static String resolveCurrentUsername() {

@@ -44,6 +44,17 @@ function IconActivity() {
   );
 }
 
+function IconTransfer({ active }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+      <path d="M7 7h11" opacity={active ? 0.95 : 0.7} />
+      <path d="M14 4l4 3-4 3" />
+      <path d="M17 17H6" opacity={active ? 0.95 : 0.7} />
+      <path d="M10 14l-4 3 4 3" />
+    </svg>
+  );
+}
+
 function IconUsers() {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -196,6 +207,14 @@ export default function AppLayout({ children }) {
               <>
                 <IconActivity />
                 <span className="app-sidebar__label">Stok hareketleri</span>
+              </>
+            )}
+          </NavLink>
+          <NavLink to="/depolar-arasi-transfer" className={sidebarLinkClass} title="Depolar arası transfer">
+            {({ isActive }) => (
+              <>
+                <IconTransfer active={isActive} />
+                <span className="app-sidebar__label">Depolar arası transfer</span>
               </>
             )}
           </NavLink>

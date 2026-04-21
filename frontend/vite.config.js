@@ -7,6 +7,7 @@ export default defineConfig(({ mode }) => {
 
   const proxy = {
     "/stock-movements": { target: apiTarget, changeOrigin: true },
+    "/warehouse-transfers": { target: apiTarget, changeOrigin: true },
     "/products": { target: apiTarget, changeOrigin: true },
     "/warehouses": { target: apiTarget, changeOrigin: true },
     "/depolar": { target: apiTarget, changeOrigin: true },
