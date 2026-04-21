@@ -13,6 +13,7 @@ export const API_BASE_URL =
 
 export const endpoints = {
   dashboardSummary: "/api/dashboard/summary",
+  dashboardStockTrends: "/api/dashboard/stock-trends",
   notificationsCriticalStocks: "/api/notifications/critical-stocks",
   notificationsAcknowledge: "/api/notifications/critical-stocks/acknowledge",
   notificationsAcknowledgeAll: "/api/notifications/critical-stocks/acknowledge-all",

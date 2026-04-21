@@ -27,8 +27,10 @@ export default function ProductQrScannerModal({ open, onClose, onScan }) {
 
     async function startScanner() {
       try {
-        if (!window.isSecureContext) {
-          throw new Error("Kamera için güvenli bağlantı (HTTPS) gereklidir.");
+        const host = window.location?.hostname || "";
+        const isLocalhost = host === "localhost" || host === "127.0.0.1" || host === "::1";
+        if (!window.isSecureContext && !isLocalhost) {
+          throw new Error("Kamera için HTTPS gerekli. Localhost dışından erişiyorsanız siteyi HTTPS ile açın.");
         }
         if (!navigator.mediaDevices?.getUserMedia) {
           throw new Error("Bu cihaz/tarayici kamera erisimini desteklemiyor.");

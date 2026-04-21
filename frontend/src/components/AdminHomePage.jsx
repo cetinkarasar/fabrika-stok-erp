@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosClient from "../api/axiosClient";
 import { endpoints } from "../api/endpoints";
+import StockTrendChartCard from "./StockTrendChartCard";
 const money = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", maximumFractionDigits: 2 });
 const nf = new Intl.NumberFormat("tr-TR");
 const dt = new Intl.DateTimeFormat("tr-TR", { dateStyle: "short", timeStyle: "short" });
@@ -109,6 +110,9 @@ export default function AdminHomePage() {
               hint="Mevcut stok, minimumun altında"
               variant={admin.lowStockWarningCount > 0 ? "warn" : undefined}
             />
+          </div>
+          <div className="dashboard-trend-row">
+            <StockTrendChartCard />
           </div>
 
           <div className="dashboard-grid-2">

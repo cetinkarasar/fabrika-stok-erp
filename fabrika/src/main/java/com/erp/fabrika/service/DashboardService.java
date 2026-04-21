@@ -3,6 +3,7 @@ package com.erp.fabrika.service;
 import com.erp.fabrika.dto.AdminDashboardDTO;
 import com.erp.fabrika.dto.AuditActivityDto;
 import com.erp.fabrika.dto.DepoDashboardDTO;
+import com.erp.fabrika.dto.StockTrendDto;
 import com.erp.fabrika.dto.StokHareketiDashboardItemDto;
 import com.erp.fabrika.entity.AuditLog;
 import com.erp.fabrika.entity.Depo;
@@ -15,6 +16,9 @@ import com.erp.fabrika.repository.StokHareketiRepository;
 import com.erp.fabrika.repository.UrunRepository;
 import com.erp.fabrika.repository.UserRepository;
 import java.util.LinkedHashMap;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.Date;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -79,6 +83,41 @@ public class DashboardService {
         return dto;
     }
 
+    @Transactional(readOnly = true)
+    public List<StockTrendDto> getStockTrendsLast7Days() {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(6);
+        ZoneId zone = ZoneId.systemDefault();
+
+        Map<LocalDate, StockTrendDto> byDate = new LinkedHashMap<>();
+        for (int i = 0; i < 7; i++) {
+            LocalDate date = startDate.plusDays(i);
+            StockTrendDto dto = new StockTrendDto();
+            dto.setDate(date);
+            dto.setInQuantity(0);
+            dto.setOutQuantity(0);
+            byDate.put(date, dto);
+        }
+
+        Date fromInclusive = Date.from(startDate.atStartOfDay(zone).toInstant());
+        List<Object[]> rows = stokHareketiRepository.aggregateDailyInOutSince(fromInclusive);
+        for (Object[] row : rows) {
+            LocalDate date = toLocalDate(row[0], zone);
+            if (date == null || !byDate.containsKey(date)) {
+                continue;
+            }
+            String tip = row[1] == null ? "" : row[1].toString();
+            int qty = row[2] == null ? 0 : ((Number) row[2]).intValue();
+            StockTrendDto dto = byDate.get(date);
+            if ("GIRIS".equals(tip)) {
+                dto.setInQuantity(dto.getInQuantity() + qty);
+            } else if ("CIKIS".equals(tip)) {
+                dto.setOutQuantity(dto.getOutQuantity() + qty);
+            }
+        }
+        return byDate.values().stream().toList();
+    }
+
     private Map<String, Double> buildWarehouseOccupancyForDepos(List<Depo> depos) {
         Map<String, Double> map = new LinkedHashMap<>();
         for (Depo d : depos) {
@@ -86,6 +125,22 @@ public class DashboardService {
             map.put(key, occupancyRatio(d));
         }
         return map;
+    }
+
+    private static LocalDate toLocalDate(Object raw, ZoneId zone) {
+        if (raw == null) {
+            return null;
+        }
+        if (raw instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        if (raw instanceof java.sql.Timestamp ts) {
+            return ts.toInstant().atZone(zone).toLocalDate();
+        }
+        if (raw instanceof java.util.Date date) {
+            return date.toInstant().atZone(zone).toLocalDate();
+        }
+        return LocalDate.parse(raw.toString());
     }
 
     private static String depotLabel(Depo d) {

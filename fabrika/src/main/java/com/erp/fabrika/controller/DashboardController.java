@@ -2,6 +2,7 @@ package com.erp.fabrika.controller;
 
 import com.erp.fabrika.dto.AdminDashboardDTO;
 import com.erp.fabrika.dto.DepoDashboardDTO;
+import com.erp.fabrika.dto.StockTrendDto;
 import com.erp.fabrika.service.DashboardService;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -43,5 +44,10 @@ public class DashboardController {
         }
         throw new ResponseStatusException(
                 HttpStatus.FORBIDDEN, "Dashboard yalnizca ADMIN veya DEPO_SORUMLUSU rolleri icindir.");
+    }
+
+    @GetMapping("/stock-trends")
+    public List<StockTrendDto> stockTrends() {
+        return dashboardService.getStockTrendsLast7Days();
     }
 }

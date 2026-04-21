@@ -41,6 +41,7 @@ import org.springframework.util.StringUtils;
 public class StockMovementService {
 
     private static final String EXTERNAL_LABEL = "External";
+    private static final String TRANSFER_META_PREFIX = "||TRANSFER_META|";
 
     private final StokHareketiRepository stokHareketiRepository;
     private final StokHareketiService stokHareketiService;
@@ -206,6 +207,7 @@ public class StockMovementService {
         depoUrunStokRepository.save(targetStock);
 
         String note = StringUtils.hasText(request.getDescription()) ? request.getDescription().trim() : null;
+        String transferDescription = appendTransferMeta(note, source, target);
         String username = resolveCurrentUsername();
         User user = username == null || username.isBlank()
                 ? null
@@ -218,7 +220,7 @@ public class StockMovementService {
         out.setDepo(source);
         out.setMiktar(qty);
         out.setHareketTipi(HareketTipi.CIKIS.name());
-        out.setAciklama(note);
+        out.setAciklama(transferDescription);
         out.setOlusturanUsername(username);
         out.setPersonel(personel);
 
@@ -228,7 +230,7 @@ public class StockMovementService {
         in.setDepo(target);
         in.setMiktar(qty);
         in.setHareketTipi(HareketTipi.GIRIS.name());
-        in.setAciklama(note);
+        in.setAciklama(transferDescription);
         in.setOlusturanUsername(username);
         in.setPersonel(personel);
 
@@ -300,11 +302,15 @@ public class StockMovementService {
         }
         dto.setMovementType(toApiMovementType(entity.getHareketTipi()));
         dto.setQuantity(entity.getMiktar());
-        dto.setDescription(entity.getAciklama());
+        TransferMeta transferMeta = parseTransferMeta(entity.getAciklama());
+        dto.setDescription(stripTransferMeta(entity.getAciklama()));
 
         Depo depo = entity.getDepo();
         String depoAdi = depo == null ? null : depo.getDepoAdi();
-        if ("GIRIS".equals(entity.getHareketTipi())) {
+        if (transferMeta != null) {
+            dto.setSourceWarehouseName(transferMeta.sourceName);
+            dto.setTargetWarehouseName(transferMeta.targetName);
+        } else if ("GIRIS".equals(entity.getHareketTipi())) {
             dto.setSourceWarehouseName(EXTERNAL_LABEL);
             dto.setTargetWarehouseName(depoAdi);
         } else if ("CIKIS".equals(entity.getHareketTipi())) {
@@ -391,6 +397,66 @@ public class StockMovementService {
             return null;
         }
         return auth.getName().trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static String appendTransferMeta(String userDescription, Depo source, Depo target) {
+        String srcName = source.getDepoAdi() == null ? "" : source.getDepoAdi().replace("|", "/");
+        String tgtName = target.getDepoAdi() == null ? "" : target.getDepoAdi().replace("|", "/");
+        String meta = TRANSFER_META_PREFIX
+                + "srcId=" + source.getId()
+                + "|srcName=" + srcName
+                + "|tgtId=" + target.getId()
+                + "|tgtName=" + tgtName;
+        if (!StringUtils.hasText(userDescription)) {
+            return meta;
+        }
+        return userDescription.trim() + " " + meta;
+    }
+
+    private static String stripTransferMeta(String description) {
+        if (!StringUtils.hasText(description)) {
+            return null;
+        }
+        int idx = description.indexOf(TRANSFER_META_PREFIX);
+        if (idx < 0) {
+            return description;
+        }
+        String cleaned = description.substring(0, idx).trim();
+        return cleaned.isEmpty() ? null : cleaned;
+    }
+
+    private static TransferMeta parseTransferMeta(String description) {
+        if (!StringUtils.hasText(description)) {
+            return null;
+        }
+        int idx = description.indexOf(TRANSFER_META_PREFIX);
+        if (idx < 0) {
+            return null;
+        }
+        String raw = description.substring(idx + TRANSFER_META_PREFIX.length());
+        String srcName = null;
+        String tgtName = null;
+        for (String part : raw.split("\\|")) {
+            if (part.startsWith("srcName=")) {
+                srcName = part.substring("srcName=".length());
+            } else if (part.startsWith("tgtName=")) {
+                tgtName = part.substring("tgtName=".length());
+            }
+        }
+        if (!StringUtils.hasText(srcName) || !StringUtils.hasText(tgtName)) {
+            return null;
+        }
+        return new TransferMeta(srcName, tgtName);
+    }
+
+    private static final class TransferMeta {
+        private final String sourceName;
+        private final String targetName;
+
+        private TransferMeta(String sourceName, String targetName) {
+            this.sourceName = sourceName;
+            this.targetName = targetName;
+        }
     }
 
     private void publishCriticalStockEventIfNeeded(Long productId, Long warehouseId, String triggeredBy) {

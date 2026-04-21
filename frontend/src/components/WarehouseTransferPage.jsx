@@ -161,7 +161,7 @@ export default function WarehouseTransferPage() {
           setSourceWarehouseStock(data?.miktar != null ? Number(data.miktar) : 0);
         }
       } catch {
-        if (!cancelled) setSourceWarehouseStock(0);
+        if (!cancelled) setSourceWarehouseStock(null);
       }
     })();
     return () => {
@@ -316,6 +316,11 @@ export default function WarehouseTransferPage() {
               {sourceWarehouseStock != null && sourceWarehouseId !== "" && (
                 <p className="stok-manual-hints__line">
                   <strong>Kaynak depodaki stok:</strong> {nf.format(sourceWarehouseStock)}
+                </p>
+              )}
+              {sourceWarehouseStock == null && sourceWarehouseId !== "" && productId != null && (
+                <p className="stok-manual-hints__line">
+                  <strong>Bilgi:</strong> Kaynak depo stok bilgisi okunamadi. Transfer kontrolu sunucuda yapilacak.
                 </p>
               )}
               {sameWarehouseSelected && (
