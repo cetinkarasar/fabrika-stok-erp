@@ -14,7 +14,7 @@ Detayli kurulum adimlari icin:
 
 ## Ekran Goruntuleri
 
-Asagidaki dosya yollarina ekran goruntulerini eklediginizde README'de otomatik gorunur.
+
 
 ### Login
 ![Login ekrani](docs/images/login.png)
@@ -31,9 +31,6 @@ Asagidaki dosya yollarina ekran goruntulerini eklediginizde README'de otomatik g
 ### QR Kod Etiketi
 ![QR modal](docs/images/qr-modal.png)
 
-## Not
-
-Goruntulerin calismasi icin dosyalari bu klasore koy:
 
 - `docs/images/`
 
